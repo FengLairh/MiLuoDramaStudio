@@ -1,6 +1,6 @@
 {
   "name": "miluodramastudio-desktop",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "MiLuoDramaStudio local dubbing workbench",
   "author": "Fenglairh",
@@ -20,9 +20,10 @@
     "directories": {
       "output": "../dist/windows-electron"
     },
-    "files": ["main.cjs", "package.json"],
+    "files": ["main.cjs", "preload.cjs", "updater.cjs", "package.json"],
     "extraResources": [
       {"from": ".build/studio", "to": "studio"},
+      {"from": "update-install.ps1", "to": "update-install.ps1"},
       {"from": "../WINDOWS.md", "to": "WINDOWS.md"}
     ],
     "win": {

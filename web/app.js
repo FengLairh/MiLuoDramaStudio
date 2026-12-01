@@ -19,6 +19,7 @@ let preview, playing, nextTimer, gapDeadline, gapRemaining, engineReady = false;
 let engineState = "checking", engineName = "", featuredState = "loadingVoices";
 let localService = {state: "checking", busy: true}, provider, audioModels = [], editingApiModel;
 let modelPlacement;
+let appUpdateState;
 let providerTest = 0, providerTesting = false, providerError = "";
 let engineAction = false, healthTimer;
 let playingFrom, playLabel = "", playName = "";
@@ -994,6 +995,7 @@ function wire() {
     translateStatic();
     drawEngine();
     drawModelPlacement();
+    drawAppUpdate();
     drawModelCatalog();
     if (project) draw();
     drawFeatured();
@@ -1003,6 +1005,7 @@ function wire() {
   $("audio-kind").onchange = drawModelCatalog;
   $("start-engine").onclick = bind(() => switchModel("start"));
   $("stop-engine").onclick = bind(() => switchModel("stop"));
+  wireAppUpdate();
   $("cloud-settings").onsubmit = event => {
     event.preventDefault();
     bind(testProvider)();
@@ -1124,6 +1127,34 @@ function wire() {
   });
 }
 const kindLabels = {sound: "kindSound", clone: "kindClone"};
+
+function drawAppUpdate() {
+  if (!appUpdateState) return;
+  const {version, supported, status, latestVersion, percent = 0, error} = appUpdateState;
+  const check = $("app-update-check"), install = $("app-update-install"), progress = $("app-update-progress");
+  const busy = ["checking", "downloading", "restarting"].includes(status);
+  $("app-update-section").hidden = false;
+  $("app-update-version").textContent = t("updateVersion", version);
+  check.disabled = busy || !supported;
+  install.hidden = !supported || !latestVersion || !["available", "error", "downloading", "restarting"].includes(status);
+  install.disabled = busy;
+  progress.hidden = status !== "downloading";
+  progress.value = percent;
+  const labels = {checking: "updateChecking", current: "updateCurrent", available: "updateAvailable",
+    downloading: "updateProgress", restarting: "updateRestarting", error: error || "updateInstallFailed"};
+  const message = supported ? labels[status] || "updateGithub" : "updateUnavailable";
+  $("app-update-status").textContent = t(message, status === "downloading" ? percent : latestVersion);
+}
+
+function wireAppUpdate() {
+  const bridge = window.studioUpdates;
+  if (!bridge) return;
+  const show = state => { appUpdateState = state; drawAppUpdate(); };
+  bridge.onState(show);
+  bind(async () => show(await bridge.getState()))();
+  $("app-update-check").onclick = bind(async () => show(await bridge.check()));
+  $("app-update-install").onclick = bind(async () => show(await bridge.downloadAndRestart()));
+}
 
 function drawModelCatalog() {
   const kind = $("audio-kind").value;

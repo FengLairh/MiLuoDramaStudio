@@ -4,6 +4,12 @@
 2. 应用会打开桌面窗口，并启动随包提供的 Python 后台。
 3. 默认项目数据位于 `%LOCALAPPDATA%\MiLuoDramaStudio\data`，安装卸载不清理这个目录。已有项目可用 `MiLuoDramaStudio.exe --data-dir "已有数据目录"` 打开。
 
+## 软件更新
+
+打开「设置 → 软件更新」，检查版本后选择「下载并重启」。安装版会下载对应的 `Setup.exe` 并更新原安装目录。单文件便携版会替换当前便携 EXE。应用会校验 GitHub 提供的 SHA-256，保存工作区后重启。配音任务完成或停止后即可更新。
+
+更新源为 [GitHub Releases](https://github.com/FengLairh/MiLuoDramaStudio/releases)。仓库是私有的，请使用已登录且有仓库读取权限的 GitHub CLI，或在启动前配置只读的 `MILUODRAMA_GITHUB_TOKEN`。安装包无需内置账户凭据。更新日志写在当前数据目录的 `updates` 下。
+
 ## 本机依赖
 
 - 导入或处理音频使用 `ffmpeg.exe` 和 `ffprobe.exe`，请将 FFmpeg 的 `bin` 目录加入 PATH。

@@ -8,6 +8,8 @@
 
 在 Windows x64 的 Node.js 构建环境运行 `./Build-Windows.ps1`，使用 `desktop/package.json` 的版本和已锁定的 Electron 依赖生成 NSIS 安装包、单文件便携 EXE 和 `win-unpacked`，产物位于 `dist/windows-electron/`。用 `Open-Packaged-Workspace.cmd` 可让桌面版打开本工程的现有数据。使用方式和本机依赖见 [Windows 使用说明](WINDOWS.md)。
 
+Windows 安装版与单文件便携版可从「设置 → 软件更新」连接 [GitHub Releases](https://github.com/FengLairh/MiLuoDramaStudio/releases)，下载对应版本并重启。私有仓库需要具有读取权限的 GitHub CLI 登录或 `MILUODRAMA_GITHUB_TOKEN`。
+
 ## 使用
 
 1. 创建项目和章节。按需要为角色上传 0.5–30 秒参考录音，并填入录音的原话。
