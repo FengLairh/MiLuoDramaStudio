@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#101114">
+  <title>MiLuoDramaStudio</title>
+  <link rel="icon" href="/assets/icons/microphone-stage.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css?v=11">
+  <script src="/i18n.js?v=7" defer></script>
+  <script src="/app.js?v=10" defer></script>
+</head>
+<body>
+  <div class="app-frame">
+    <header class="topbar">
+      <a class="brand" href="#dubbing"><span class="brand-mark"><i class="icon i-microphone-stage" aria-hidden="true"></i></span>MiLuoDramaStudio</a>
+      <div class="top-end">
+        <span id="engine" class="engine"><i></i><span id="engine-copy" data-t="checking"></span></span>
+        <label class="language-control"><i class="icon i-translate" aria-hidden="true"></i><select id="language" data-aria="language"><option value="zh-CN">中文</option><option value="en">English</option></select></label>
+      </div>
+    </header>
+    <div class="app-shell">
+      <nav class="feature-rail" data-aria="navigation">
+        <div class="rail-main">
+          <a id="nav-dubbing" class="feature-link active" href="#dubbing" aria-current="page" data-title="studio"><i class="icon i-squares-four" aria-hidden="true"></i><span data-t="studio"></span></a>
+          <a id="nav-library" class="feature-link" href="#library" data-title="library" aria-controls="library-section" aria-expanded="false"><i class="icon i-waveform" aria-hidden="true"></i><span data-t="library"></span></a>
+          <div class="rail-switches">
+            <button id="nav-script" class="feature-link" type="button" data-title="script" aria-controls="script-section" aria-expanded="false"><i class="icon i-list-bullets" aria-hidden="true"></i><span data-t="script"></span></button>
+            <button id="nav-cast" class="feature-link" type="button" data-title="cast" aria-controls="cast-section" aria-expanded="false"><i class="icon i-users" aria-hidden="true"></i><span data-t="cast"></span></button>
+            <div id="rail-cast" class="rail-cast"></div>
+          </div>
+        </div>
+        <button id="nav-settings" class="feature-link settings-link" type="button" data-title="studioSettings" data-aria="studioSettings" aria-controls="settings-section" aria-expanded="false"><i class="icon i-gear-six" aria-hidden="true"></i><span data-t="studioSettings"></span></button>
+      </nav>
+      <main class="view-stack">
+        <div id="dubbing-view">
+          <section class="stage" id="studio-stage" aria-labelledby="chapter-title">
+            <div class="stage-art" aria-hidden="true"></div>
+            <div class="stage-layout">
+              <div class="stage-left">
+                <div class="project-header">
+                  <div class="project-row"><select id="projects" data-aria="switchProject"></select><button id="new-project" class="icon-button" type="button" data-title="newProject" data-aria="newProject"><i class="icon i-plus" aria-hidden="true"></i></button><button id="rename-project" class="icon-button" type="button" data-title="projectSettings" data-aria="projectSettings"><i class="icon i-gear-six" aria-hidden="true"></i></button></div>
+                  <h1 id="chapter-title" data-t="studio"></h1>
+                  <p id="chapter-meta" class="chapter-meta"></p>
+                </div>
+                <div class="chapter-queue">
+                  <div class="queue-head"><h2 data-t="chapters"></h2><button id="new-chapter" class="icon-button" type="button" data-title="addChapter" data-aria="addChapter"><i class="icon i-plus" aria-hidden="true"></i></button></div>
+                  <nav id="chapters" class="chapter-list" data-aria="chapters"></nav>
+                </div>
+              </div>
+              <div class="stage-right">
+                <div class="stage-actions">
+                  <select id="render-model" class="render-model" data-aria="renderModel" data-title="renderModel"><option value="local" data-t="localModel"></option></select>
+                  <button class="button ghost" id="open-import" type="button"><i class="icon i-upload-simple" aria-hidden="true"></i><span data-t="importScript"></span></button>
+                  <button class="button primary" id="generate" type="button" disabled><i class="icon i-waveform" aria-hidden="true"></i><span data-t="generateChapter"></span></button>
+                </div>
+                <aside class="inspector" data-aria="lineSettings">
+                  <div class="inspector-heading"><h2 data-t="lineSettings"></h2><div><span id="selected-index" class="selected-index"></span><button id="open-script" class="icon-button" type="button" data-title="script" data-aria="script" aria-controls="script-section" aria-expanded="false"><i class="icon i-list-bullets" aria-hidden="true"></i></button></div></div>
+                  <div id="empty-settings" class="empty-settings"><p data-t="emptySettings"></p></div>
+                  <section id="line-settings" hidden>
+                    <div id="line-quote" class="line-quote"></div>
+                    <label class="field"><span data-t="currentRole"></span><select id="line-speaker"></select></label>
+                    <label class="field speed"><span data-t="speed"></span><output id="speed-val" for="speed"></output><input type="range" id="speed" min="0.6" max="1.7" step="0.01"></label>
+                    <label class="field gap"><span data-t="gap"></span><input type="number" id="gap" min="0" max="10000" step="10"></label>
+                    <div class="inspect-actions"><button id="regenerate" type="button" class="button ghost"><i class="icon i-waveform" aria-hidden="true"></i><span id="regenerate-label"></span></button></div>
+                    <div class="reorder">
+                      <button id="move-up" class="icon-button" type="button" data-title="moveUp" data-aria="moveUp"><i class="icon i-arrow-up" aria-hidden="true"></i></button>
+                      <button id="move-down" class="icon-button" type="button" data-title="moveDown" data-aria="moveDown"><i class="icon i-arrow-down" aria-hidden="true"></i></button>
+                      <button id="delete-line" class="icon-button danger" type="button" data-title="removeLine" data-aria="removeLine"><i class="icon i-trash" aria-hidden="true"></i></button>
+                    </div>
+                  </section>
+                  <div id="job-panel" hidden class="job-panel">
+                    <div class="queue-head"><strong id="job-title"></strong><button id="stop" type="button" class="button ghost" data-t="stop"></button></div>
+                    <progress id="job-progress" data-aria="jobProgress"></progress><p id="job-detail" role="status"></p>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </section>
+        </div>
+        <section class="transport" id="transport" data-aria="transport">
+          <div class="timeline" id="timeline"><canvas id="waveform" aria-hidden="true"></canvas><input id="scrub" type="range" min="0" max="0" step="0.01" value="0" data-aria="seek" disabled><output id="time-total" aria-hidden="true">00:00</output></div>
+          <div class="transport-bar">
+            <div class="play-controls">
+              <button id="play-chapter" type="button" class="icon-button transport-play" data-aria="play" data-title="play" disabled><i id="play-icon" class="icon i-play" aria-hidden="true"></i></button>
+              <button id="skip-clip" type="button" class="icon-button" data-aria="nextClip" data-title="nextClip" disabled><i class="icon i-skip-forward" aria-hidden="true"></i></button>
+              <button id="mute" type="button" class="icon-button" data-aria="mute" data-title="mute"><i id="volume-icon" class="icon i-speaker-high" aria-hidden="true"></i></button>
+              <span id="time-current" class="time-current" aria-hidden="true">00:00</span>
+            </div>
+            <div class="now"><strong id="now-title" data-t="chapterPreview"></strong><span id="play-status" data-t="chooseLine"></span></div>
+            <div class="export-controls" id="export-controls">
+              <select id="export-scope" data-aria="exportScope"><option value="chapter" data-t="currentChapter"></option><option value="project" data-t="wholeProject"></option></select>
+              <button id="export" type="button" class="button ghost"><i class="icon i-download-simple" aria-hidden="true"></i><span data-t="export"></span></button>
+            </div>
+          </div>
+          <audio id="player" preload="metadata" hidden></audio>
+        </section>
+        <div id="studio-content">
+          <section class="shelf" aria-labelledby="shelf-title">
+            <div class="section-heading"><h2 id="shelf-title" data-t="voicePreviews"></h2><a id="browse-library" class="text-link" href="#library" aria-controls="library-section" aria-expanded="false"><span data-t="browseLibrary"></span><i class="icon i-arrow-right" aria-hidden="true"></i></a></div>
+            <div id="featured-voices" class="featured-voices"></div><p id="featured-status" class="subtle shelf-status" data-t="loadingVoices"></p>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div class="drawer-dock">
+      <section id="script-section" class="drawer-panel script-area" aria-labelledby="script-title" inert>
+        <div class="section-heading"><div><h2 id="script-title" tabindex="-1" data-t="script"></h2><p class="subtle" data-t="pauseHint"></p></div><div class="section-actions"><button id="rename-chapter" type="button" class="button ghost" data-t="chapterSettings"></button><button id="new-line" type="button" class="button primary"><i class="icon i-plus" aria-hidden="true"></i><span data-t="addLine"></span></button><button id="close-script" type="button" class="icon-button" data-title="close" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div></div>
+        <div id="lines" class="lines drawer-scroll"></div>
+      </section>
+      <section id="cast-section" class="drawer-panel" aria-labelledby="cast-title" inert>
+        <div class="section-heading"><h2 id="cast-title" tabindex="-1" data-t="cast"></h2><div class="section-actions"><button id="new-speaker" type="button" class="button primary"><i class="icon i-plus" aria-hidden="true"></i><span data-t="addRole"></span></button><button id="close-cast" type="button" class="icon-button" data-title="close" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div></div>
+        <div id="speakers" class="speaker-list drawer-scroll"></div>
+      </section>
+      <section id="settings-section" class="drawer-panel" aria-labelledby="settings-title" inert>
+        <div class="section-heading"><h2 id="settings-title" tabindex="-1" data-t="studioSettings"></h2><button id="close-settings" type="button" class="icon-button" data-title="close" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div>
+        <div class="settings-body drawer-scroll">
+          <div class="studio-settings">
+            <label class="field settings-option"><span data-t="language"></span><select id="settings-language"><option value="zh-CN">中文</option><option value="en">English</option></select></label>
+            <label class="field settings-option settings-toggle"><span data-t="mute"></span><input id="settings-mute" type="checkbox"></label>
+          </div>
+          <section class="settings-option model-service">
+            <div><h3 data-t="localEngine"></h3><div id="settings-engine" class="engine"><i></i><span id="settings-engine-copy" data-t="checking" role="status"></span><span id="settings-engine-name"></span></div></div>
+            <div class="section-actions"><button id="start-engine" type="button" class="button primary" data-t="startEngine" disabled></button><button id="stop-engine" type="button" class="button ghost" data-t="stopEngine" disabled></button></div>
+          </section>
+          <form id="cloud-settings" class="settings-option provider-settings" autocomplete="off">
+            <h3 data-t="cloudProvider"></h3>
+            <div class="provider-fields">
+              <label class="field"><span data-t="cloudBaseUrl"></span><input id="cloud-base-url" type="url" placeholder="https://api.seedance.nz/v1" spellcheck="false" maxlength="400" required></label>
+              <label class="field"><span>API Key</span><input id="cloud-api-key" type="password" spellcheck="false" maxlength="2048" data-placeholder="cloudKeyPlaceholder"></label>
+            </div>
+            <div class="setting-title"><span id="cloud-status" class="subtle" role="status"></span><button id="test-cloud" type="submit" class="button ghost" data-t="testConnection" disabled></button></div>
+          </form>
+          <section class="settings-option model-catalog-block">
+            <div class="setting-title"><h3 data-t="audioModels"></h3><select id="audio-kind" data-aria="category"><option value="" data-t="allAudioModels"></option><option value="sound" data-t="kindSound"></option><option value="clone" data-t="kindClone"></option></select></div>
+            <div id="audio-models" class="audio-models"></div>
+          </section>
+        </div>
+      </section>
+      <section id="library-section" class="drawer-panel library-panel" aria-labelledby="library-title" inert>
+        <div class="section-heading library-header"><div><h2 id="library-title" tabindex="-1" data-t="library"></h2><p class="subtle" id="library-summary" aria-live="polite"></p></div><div class="section-actions"><button id="add-library-voice" type="button" class="button primary"><i class="icon i-plus" aria-hidden="true"></i><span data-t="importVoice"></span></button><button id="close-library" type="button" class="icon-button" data-title="close" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div></div>
+        <div class="library-controls">
+          <label class="library-search"><i class="icon i-magnifying-glass" aria-hidden="true"></i><input id="library-query" type="search" data-placeholder="searchHint" data-aria="search"></label>
+          <select id="library-group" data-aria="category"><option value="" data-t="allCategories"></option><option value="我的音色" data-t="ownVoices"></option><option value="Fish 本地试听" data-t="fishArchive"></option><option value="热门推荐" data-t="trending"></option><option value="热门声音" data-t="popular"></option><option value="默认语音" data-t="defaults"></option></select>
+        </div>
+        <div class="library-result-bar">
+          <span id="library-count" class="subtle" role="status" aria-live="polite"></span>
+          <nav id="library-pagination" class="library-pagination" data-aria="pagination" hidden><button id="library-prev" type="button" class="button ghost" data-t="previous"></button><span id="library-page" aria-live="polite"></span><button id="library-next" type="button" class="button ghost" data-t="next"></button></nav>
+        </div>
+        <div id="library-results" class="drawer-scroll"><div id="library-grid" class="library-grid"></div></div>
+        <div class="library-player" data-aria="previewVoiceTitle" role="group">
+          <div class="play-controls"><button id="library-play" type="button" class="icon-button transport-play" data-aria="play" data-title="play" disabled><i id="library-play-icon" class="icon i-play" aria-hidden="true"></i></button><button id="library-mute" type="button" class="icon-button" data-aria="mute" data-title="mute"><i id="library-volume-icon" class="icon i-speaker-high" aria-hidden="true"></i></button></div>
+          <strong id="library-playing" data-t="chooseVoice"></strong>
+          <input id="library-scrub" type="range" min="0" max="0" step="0.01" value="0" data-aria="seek" disabled>
+          <output id="library-time" class="time-current" for="library-scrub">00:00 / 00:00</output>
+        </div>
+      </section>
+    </div>
+  </div>
+  <div id="notice" role="status" aria-live="polite" hidden class="notice"></div>
+
+  <dialog id="delete-chapter-dialog" aria-labelledby="delete-chapter-title" aria-describedby="delete-chapter-detail">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-top"><h2 id="delete-chapter-title" data-t="deleteChapter"></h2></div>
+      <p id="delete-chapter-detail" class="subtle"></p>
+      <div class="dialog-actions"><button id="cancel-delete-chapter" type="button" class="button ghost" data-dismiss data-t="cancel" autofocus></button><button id="confirm-delete-chapter" type="submit" class="button destructive" data-t="deleteChapter"></button></div>
+    </form>
+  </dialog>
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-top"><h2 id="import-title" data-t="importScript"></h2><button type="button" data-dismiss class="icon-button" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div>
+      <p class="subtle" data-t="importHelp"></p><textarea id="import-text" rows="9" data-aria="script" data-placeholder="importExample"></textarea>
+      <div class="dialog-actions"><button type="button" data-dismiss class="button ghost" data-t="cancel"></button><button id="do-import" value="default" class="button primary" data-t="append"></button></div>
+    </form>
+  </dialog>
+  <dialog id="voice-dialog" aria-labelledby="voice-heading">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-top"><h2 id="voice-heading"></h2><button type="button" data-dismiss class="icon-button" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div>
+      <label class="field"><span data-t="roleName"></span><input id="voice-name" maxlength="40"></label>
+      <label class="field upload"><span data-t="referenceAudio"></span><input id="voice-file" type="file" accept="audio/*,.wav,.mp3,.flac,.m4a"></label>
+      <p id="voice-current" class="subtle"></p>
+      <label class="field"><span data-t="referenceText"></span><textarea id="voice-transcript" rows="3" data-placeholder="referenceHint"></textarea></label>
+      <label id="voice-api-field" class="field" hidden><span data-t="apiVoiceId"></span><input id="voice-api-id" maxlength="120"><small id="voice-api-model" class="subtle"></small></label>
+      <label id="voice-tags-field" class="field" hidden><span data-t="tags"></span><input id="voice-tags" data-placeholder="tagExample"></label>
+      <div class="dialog-actions"><button id="pick-library-voice" class="button ghost" type="button" data-t="pickVoice"></button><button type="button" data-dismiss class="button ghost" data-t="cancel"></button><button id="save-voice" value="default" class="button primary" data-t="saveVoice"></button></div>
+    </form>
+  </dialog>
+  <dialog id="bind-voice-dialog" aria-labelledby="bind-title">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-top"><h2 id="bind-title" data-t="bindTitle"></h2><button type="button" data-dismiss class="icon-button" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div>
+      <p id="bind-voice-summary" class="subtle"></p><label class="field"><span data-t="role"></span><select id="bind-voice-role"></select></label>
+      <div id="bind-reference-fields" class="bind-reference-fields" hidden>
+        <p id="bind-reference-help" class="subtle"></p>
+        <audio id="bind-sample-player" controls preload="none" data-aria="previewReference" hidden></audio>
+        <a id="bind-voice-source" class="text-link" target="_blank" rel="noopener noreferrer" hidden><span data-t="openSource"></span><i class="icon i-arrow-up-right" aria-hidden="true"></i></a>
+        <label class="field upload"><span id="bind-file-label" data-t="referenceAudio"></span><input id="bind-voice-file" type="file" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg"></label>
+        <label class="field"><span data-t="referenceText"></span><textarea id="bind-voice-transcript" rows="3" maxlength="6000" data-placeholder="referenceHint"></textarea></label>
+      </div>
+      <div class="dialog-actions"><button type="button" data-dismiss class="button ghost" data-t="cancel"></button><button id="bind-voice-confirm" value="default" class="button primary" data-t="bindVoice"></button></div>
+    </form>
+  </dialog>
+  <dialog id="name-dialog" aria-labelledby="name-heading">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-top"><h2 id="name-heading"></h2><button type="button" data-dismiss class="icon-button" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div>
+      <label class="field"><span data-t="name"></span><input id="name-input" maxlength="100" required></label>
+      <div class="dialog-actions"><button type="button" data-dismiss class="button ghost" data-t="cancel"></button><button id="save-name" value="default" class="button primary" data-t="save"></button></div>
+    </form>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-top"><h2 id="export-title" data-t="exportTitle"></h2><button type="button" data-dismiss class="icon-button" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div>
+      <p id="export-label" class="subtle"></p>
+      <div class="export-options"><button type="button" class="button ghost" data-format="wav" data-t="exportWav"></button><button type="button" class="button ghost" data-format="zip" data-t="exportZip"></button><button type="button" class="button ghost" data-format="srt" data-t="exportSrt"></button></div>
+    </form>
+  </dialog>
+</body>
+</html>

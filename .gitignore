@@ -1,0 +1,14 @@
+/data/
+/dist/
+/desktop/.build/
+/desktop/node_modules/
+/analysis/*
+!/analysis/check-models.py
+!/analysis/check-ui.mjs
+/design-qa.md
+*.log
+.env
+.env.*
+*.key
+*.pfx
+__pycache__/

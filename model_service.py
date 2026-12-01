@@ -1,0 +1,61 @@
+"""Manage the studio's Windows-owned Drama 3 worker independently of the web server."""
+
+import os
+from pathlib import Path
+import subprocess
+import threading
+import time
+
+
+class LocalModelService:
+    def __init__(self, launcher, data_dir, probe):
+        self.launcher = launcher
+        self.data_dir = data_dir
+        self.probe = probe
+        self.lock = threading.Lock()
+        self.action = None
+        self.loading_until = 0
+        self.error = None
+
+    def status(self):
+        with self.lock:
+            if self.action:
+                return {"state": "loading" if self.action == "start" else "stopping", "busy": True, "error": None}
+            probe = self.probe()
+            if probe == "ready":
+                self.loading_until = 0
+                return {"state": "ready", "busy": False, "error": self.error}
+            if probe == "loading" or time.monotonic() < self.loading_until:
+                return {"state": "loading", "busy": False, "error": None}
+            if self.loading_until:
+                self.loading_until = 0
+                self.error = "engineStartFailed"
+            return {"state": "error" if self.error else "stopped", "busy": False, "error": self.error}
+
+    def request(self, action):
+        with self.lock:
+            if self.action or action == "start" and (self.probe() in ("ready", "loading") or time.monotonic() < self.loading_until):
+                return
+            self.action = action
+            self.error = None
+            self.loading_until = 0
+            threading.Thread(target=self.run, args=(action,), daemon=True).start()
+
+    def run(self, action):
+        error = None
+        try:
+            flag = "-EngineOnly" if action == "start" else "-StopEngine"
+            powershell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+            log = self.data_dir / "model-control.log"
+            with log.open("ab") as output:
+                subprocess.run([str(powershell), "-NoProfile", "-NonInteractive", "-File", str(self.launcher),
+                                flag, "-DataDir", str(self.data_dir)],
+                               stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
+                               timeout=55, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except (OSError, subprocess.SubprocessError):
+            error = "engineStartFailed" if action == "start" else "engineStopFailed"
+        with self.lock:
+            self.action = None
+            self.error = error
+            if action == "start" and not error:
+                self.loading_until = time.monotonic() + 180

@@ -1,0 +1,44 @@
+{
+  "name": "miluodramastudio-desktop",
+  "version": "0.1.1",
+  "private": true,
+  "description": "MiLuoDramaStudio local dubbing workbench",
+  "author": "Fenglairh",
+  "license": "UNLICENSED",
+  "main": "main.cjs",
+  "scripts": {
+    "dist": "electron-builder --win nsis portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.3.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.fenglairh.miluodramastudio",
+    "productName": "MiLuoDramaStudio",
+    "asar": true,
+    "directories": {
+      "output": "../dist/windows-electron"
+    },
+    "files": ["main.cjs", "package.json"],
+    "extraResources": [
+      {"from": ".build/studio", "to": "studio"},
+      {"from": "../WINDOWS.md", "to": "WINDOWS.md"}
+    ],
+    "win": {
+      "target": ["nsis", "portable"],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "artifactName": "MiLuoDramaStudio-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "MiLuoDramaStudio-Portable-${version}.${ext}"
+    }
+  }
+}
