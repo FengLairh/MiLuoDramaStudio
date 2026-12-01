@@ -18,6 +18,7 @@ let version = 0, saved = 0, saves = Promise.resolve();
 let preview, playing, nextTimer, gapDeadline, gapRemaining, engineReady = false;
 let engineState = "checking", engineName = "", featuredState = "loadingVoices";
 let localService = {state: "checking", busy: true}, provider, audioModels = [], editingApiModel;
+let modelPlacement;
 let providerTest = 0, providerTesting = false, providerError = "";
 let engineAction = false, healthTimer;
 let playingFrom, playLabel = "", playName = "";
@@ -992,6 +993,7 @@ function wire() {
     languageNames = new Intl.DisplayNames([locale], {type: "language"});
     translateStatic();
     drawEngine();
+    drawModelPlacement();
     drawModelCatalog();
     if (project) draw();
     drawFeatured();
@@ -1148,7 +1150,17 @@ function drawModelCatalog() {
     (verified ? t("cloudTestPassed", listedModels.filter(model => model.available).length) : t("cloudUntested"));
 }
 
+function drawModelPlacement() {
+  if (!modelPlacement) return;
+  const {directory, files, selected} = modelPlacement;
+  $("model-folder").value = directory;
+  $("model-files").replaceChildren(...files.map(name => node("li", "", name)));
+  $("model-selected-directory").textContent = selected ? t("modelLoadFrom", selected) : t("modelLocationMissing");
+}
+
 function applyModels(result, syncForm = false) {
+  modelPlacement = result.modelPlacement;
+  drawModelPlacement();
   audioModels = result.catalog;
   provider = result.provider;
   const select = $("render-model"), previous = renderModel();

@@ -37,6 +37,8 @@ ARCHIVED_VOICES = Path(os.environ.get("MILUODRAMA_VOICE_ARCHIVE") or r"D:\WorkSp
 ARCHIVE_GROUP = "Fish 本地试听"
 ENGINE_URL = "http://127.0.0.1:8767"
 MODEL_NAME = "Drama 3 Q5_K_S"
+LOCAL_MODEL_FILES = ("drama-3.Q5_K_S.gguf", "drama-3.mmproj-bf16-with-encoder.gguf")
+LOCAL_MODEL_ROOT = Path(os.environ.get("MILUODRAMA_MODEL_ROOT") or "E:/AI/Drama3-Local")
 PCM_RATE = 44100
 UPLOAD_MAX = 48 * 1024 * 1024
 REFERENCE_FORMATS = {".mp3", ".wav", ".ogg", ".m4a", ".flac", ".aac", ".webm"}
@@ -247,7 +249,10 @@ class Studio:
     def __init__(self):
         self.lock = threading.RLock()
         self.engine = Engine()
-        self.local_model = LocalModelService(ROOT / "Start.ps1", DATA, lambda: self.engine.state)
+        default_model_dir = ROOT / "model" if DATA == ROOT / "data" else DATA / "model"
+        self.model_dir = Path(os.environ.get("MILUODRAMA_MODEL_DIR") or default_model_dir).resolve()
+        self.model_dir.mkdir(parents=True, exist_ok=True)
+        self.local_model = LocalModelService(ROOT / "Start.ps1", DATA, self.model_dir, lambda: self.engine.state)
         self.cloud = cloud.SeedanceAudio()
         self.cloud_slots = threading.BoundedSemaphore(cloud.MAX_PARALLEL)
         self.provider_lock = threading.Lock()
@@ -282,6 +287,12 @@ class Studio:
         with self.lock:
             return sum(job["status"] in ACTIVE_JOBS for job in self.jobs.values())
 
+    def model_placement(self):
+        fallback = LOCAL_MODEL_ROOT.resolve() / "models"
+        selected = next((folder for folder in (self.model_dir, fallback)
+                         if all((folder / filename).is_file() for filename in LOCAL_MODEL_FILES)), None)
+        return {"directory": str(self.model_dir), "files": LOCAL_MODEL_FILES, "selected": str(selected) if selected else None}
+
     def models(self):
         config = self.cloud_config()
         key_available = bool(self.provider_token(config))
@@ -292,7 +303,8 @@ class Studio:
                     "renderable": model in confirmed and entry["kind"] == "tts"
                     and (config["baseUrl"] != openapi.SEEDANCE_BASE or model in cloud.TTS)}
                    for model, entry in {**known, **confirmed}.items()]
-        return {"local": self.local_status(), "provider": {"baseUrl": config["baseUrl"], "parallel": config["parallel"],
+        return {"local": self.local_status(), "modelPlacement": self.model_placement(),
+                "provider": {"baseUrl": config["baseUrl"], "parallel": config["parallel"],
                                                "keyAvailable": key_available, "verified": verified}, "catalog": entries}
 
     def test_provider(self, body):

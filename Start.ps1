@@ -5,7 +5,8 @@ param(
     [switch]$SingleGpu,
     [int]$CpuMoeLayers = 20,
     [string]$DataDir,
-    [string]$ModelRoot = $env:MILUODRAMA_MODEL_ROOT
+    [string]$ModelRoot = $env:MILUODRAMA_MODEL_ROOT,
+    [string]$ModelDir = $env:MILUODRAMA_MODEL_DIR
 )
 
 $ErrorActionPreference = 'Stop'
@@ -18,7 +19,17 @@ New-Item -ItemType Directory -Force -Path $logs | Out-Null
 $credential = Join-Path $logs 'engine-key.txt'
 $enginePidFile = Join-Path $logs 'engine.pid'
 $runtime = Join-Path $installation 'runtime/b12651-cuda12.4'
-$model = Join-Path $installation 'models/drama-3.Q5_K_S.gguf'
+$modelName = 'drama-3.Q5_K_S.gguf'
+$projectorName = 'drama-3.mmproj-bf16-with-encoder.gguf'
+$preferredDir = if ($ModelDir) { [IO.Path]::GetFullPath($ModelDir) }
+             elseif ($logs -eq (Join-Path $project 'data')) { Join-Path $project 'model' }
+             else { Join-Path $logs 'model' }
+$fallback = Join-Path $installation 'models'
+$modelPaths = @(Join-Path $preferredDir $modelName; Join-Path $fallback $modelName)
+$selectedDirectory = if ((Test-Path -LiteralPath $modelPaths[0] -PathType Leaf) -and
+    (Test-Path -LiteralPath (Join-Path $preferredDir $projectorName) -PathType Leaf)) { $preferredDir } else { $fallback }
+$model = Join-Path $selectedDirectory $modelName
+$projector = Join-Path $selectedDirectory $projectorName
 
 function IsListening([int]$port) {
     $client = [System.Net.Sockets.TcpClient]::new()
@@ -40,11 +51,15 @@ function ManagedEngine {
     $engineProcess = Get-Process -Id $engineProcessId -ErrorAction SilentlyContinue
     if (-not $engineProcess) { return }
     $details = Get-CimInstance Win32_Process -Filter "ProcessId=$engineProcessId"
+    if (-not $details.CommandLine) { return }
     $runtimePrefix = [IO.Path]::GetFullPath($runtime).TrimEnd('\') + '\'
     $commandLine = $details.CommandLine -replace '/', '\'
+    $knownModel = $modelPaths | Where-Object {
+        $commandLine.IndexOf([IO.Path]::GetFullPath($_), [StringComparison]::OrdinalIgnoreCase) -ge 0
+    } | Select-Object -First 1
     if (-not $engineProcess.Path -or -not $engineProcess.Path.StartsWith($runtimePrefix, [StringComparison]::OrdinalIgnoreCase) -or
         $engineProcess.ProcessName -ne 'llama-server' -or $commandLine -notmatch "--port\s+$enginePort(?:\s|$)" -or
-        -not $commandLine.Contains(($model -replace '/', '\')) -or -not $commandLine.Contains($credential)) { return }
+        -not $knownModel -or -not $commandLine.Contains($credential)) { return }
     return $engineProcess
 }
 
@@ -71,9 +86,8 @@ if ($EngineOnly -and (IsListening $enginePort) -and -not (ManagedEngine)) {
 if (-not $WebOnly -and -not (IsListening $enginePort) -and -not (ManagedEngine)) {
     $server = Get-ChildItem -LiteralPath $runtime -Recurse -File -Filter 'llama-server.exe' |
         Select-Object -First 1
-    $projector = Join-Path $installation 'models/drama-3.mmproj-bf16-with-encoder.gguf'
-    if (-not $server -or -not (Test-Path -LiteralPath $model) -or
-        -not (Test-Path -LiteralPath $projector)) {
+    if (-not $server -or -not (Test-Path -LiteralPath $model -PathType Leaf) -or
+        -not (Test-Path -LiteralPath $projector -PathType Leaf)) {
         throw 'Drama 3 GGUF, projector, and official llama.cpp runtime must be installed first.'
     }
     if (-not (Test-Path -LiteralPath $credential)) {

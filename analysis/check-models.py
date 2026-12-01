@@ -192,9 +192,31 @@ def verify_openapi(folder):
                 server.credentials.remove(identifier)
 
 
+def verify_model_placement(folder):
+    root = Path(folder).resolve()
+    fallback = root / "legacy" / "models"
+    with patch.object(server, "DATA", root / "data"), patch.object(server, "LOCAL_MODEL_ROOT", fallback.parent), \
+         patch.dict(os.environ):
+        os.environ.pop("MILUODRAMA_MODEL_DIR", None)
+        studio = server.Studio()
+        directory = root / "data" / "model"
+        assert directory.is_dir()
+        assert studio.model_placement()["selected"] is None
+        fallback.mkdir(parents=True)
+        for filename in server.LOCAL_MODEL_FILES:
+            (fallback / filename).touch()
+        (directory / server.LOCAL_MODEL_FILES[0]).touch()
+        assert studio.model_placement()["selected"] == str(fallback)
+        (directory / server.LOCAL_MODEL_FILES[1]).touch()
+        assert studio.model_placement()["selected"] == str(directory)
+        assert studio.local_model.model_dir == directory
+
+
 with TemporaryDirectory(prefix="miluodrama-models-") as root, patch.dict(os.environ, {"MILUODRAMA_MODEL_TEST": "fixture-only"}):
     verify_jobs(root)
     verify_provider()
 with TemporaryDirectory(prefix="miluodrama-openapi-") as root:
     verify_openapi(root)
-print("Model PASS: OpenAPI authentication and discovery, protected key storage, native and compatible TTS, parallel jobs and cache/export compatibility.")
+with TemporaryDirectory(prefix="miluodrama-model-placement-") as root:
+    verify_model_placement(root)
+print("Model PASS: folder creation and preferred/fallback placement, OpenAPI, protected keys, both TTS routes, parallel tasks and cache/export compatibility.")

@@ -34,7 +34,7 @@ Fish Audio 目录条目可按热门推荐、热门声音和默认语音筛选。
 ## 安装位置
 
 - 工作台监听 127.0.0.1:8768，推理服务监听 127.0.0.1:8767。
-- 模型及 Windows CUDA 运行时在 E:/AI/Drama3-Local。
+- 本地模型的下载、文件校验和目录见 [Drama 3 模型说明](model/README.md)。Windows 桌面版的实际目录见「设置 → 模型放置位置」。默认 CUDA 运行时位于 `E:/AI/Drama3-Local`。
 - 项目、参考音色和生成缓存位于工作台的 data 目录。
 - Windows 启动器支持参数 -SingleGpu 与 -CpuMoeLayers，适合显存不足时切换到 RTX 3090 与 CPU 专家分层卸载。
 

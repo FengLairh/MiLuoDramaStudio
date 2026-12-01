@@ -1,5 +1,8 @@
 /data/
 /dist/
+/model/*
+!/model/README.md
+*.gguf
 /desktop/.build/
 /desktop/node_modules/
 /analysis/*

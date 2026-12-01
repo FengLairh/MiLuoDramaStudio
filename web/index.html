@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#101114">
   <title>MiLuoDramaStudio</title>
   <link rel="icon" href="/assets/icons/microphone-stage.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=11">
-  <script src="/i18n.js?v=7" defer></script>
-  <script src="/app.js?v=10" defer></script>
+  <link rel="stylesheet" href="/style.css?v=12">
+  <script src="/i18n.js?v=8" defer></script>
+  <script src="/app.js?v=11" defer></script>
 </head>
 <body>
   <div class="app-frame">
@@ -123,6 +123,13 @@
           <section class="settings-option model-service">
             <div><h3 data-t="localEngine"></h3><div id="settings-engine" class="engine"><i></i><span id="settings-engine-copy" data-t="checking" role="status"></span><span id="settings-engine-name"></span></div></div>
             <div class="section-actions"><button id="start-engine" type="button" class="button primary" data-t="startEngine" disabled></button><button id="stop-engine" type="button" class="button ghost" data-t="stopEngine" disabled></button></div>
+            <details class="model-placement">
+              <summary data-t="modelLocation"></summary>
+              <label class="field"><span data-t="modelFolder"></span><input id="model-folder" type="text" readonly></label>
+              <p class="subtle" data-t="modelLocationHelp"></p>
+              <ul id="model-files"></ul>
+              <p id="model-selected-directory" class="subtle"></p>
+            </details>
           </section>
           <form id="cloud-settings" class="settings-option provider-settings" autocomplete="off">
             <h3 data-t="cloudProvider"></h3>

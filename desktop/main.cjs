@@ -135,9 +135,10 @@ async function smokeReport(state) {
       title: document.title,
       ready: !!document.querySelector('#chapter-meta')?.textContent,
       library: !!document.querySelector('#nav-library'),
+      modelPlacement: !!document.querySelector('#model-folder')?.value && document.querySelectorAll('#model-files li').length === 2,
       sharedGlobalsDisabled: typeof require === 'undefined' && typeof process === 'undefined',
     })`);
-    if (result.ready && result.library && result.sharedGlobalsDisabled && result.title === title) {
+    if (result.ready && result.library && result.modelPlacement && result.sharedGlobalsDisabled && result.title === title) {
       const initial = await measure();
       window.setContentSize(800, 620);
       await delay(250);

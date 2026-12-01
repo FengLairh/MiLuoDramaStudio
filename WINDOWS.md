@@ -7,7 +7,7 @@
 ## 本机依赖
 
 - 导入或处理音频使用 `ffmpeg.exe` 和 `ffprobe.exe`，请将 FFmpeg 的 `bin` 目录加入 PATH。
-- 本地配音使用 Drama 3 GGUF、音频编码权重以及项目原有 llama.cpp CUDA 运行时。默认目录为 `E:\AI\Drama3-Local`。可通过 `MILUODRAMA_MODEL_ROOT` 指定模型安装目录。
+- 本地配音使用 Drama 3 GGUF 和配套音频编码器。把两份文件放在「设置 → 模型放置位置」显示的 `model` 目录。桌面版默认使用 `%LOCALAPPDATA%\MiLuoDramaStudio\data\model`。CUDA 运行时默认读取 `E:\AI\Drama3-Local`，可通过 `MILUODRAMA_MODEL_ROOT` 指定。
 - Fish 本地试听默认读取 `D:\WorkSpace\DSH_Space\fish_audio_voice_library\voices`，可通过 `MILUODRAMA_VOICE_ARCHIVE` 指定已有试听目录。
 - 第三方 API 通过设置页连接，API Key 由当前 Windows 用户的凭据管理器保存。
 

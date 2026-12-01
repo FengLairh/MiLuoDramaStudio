@@ -8,9 +8,10 @@ import time
 
 
 class LocalModelService:
-    def __init__(self, launcher, data_dir, probe):
+    def __init__(self, launcher, data_dir, model_dir, probe):
         self.launcher = launcher
         self.data_dir = data_dir
+        self.model_dir = model_dir
         self.probe = probe
         self.lock = threading.Lock()
         self.action = None
@@ -49,7 +50,7 @@ class LocalModelService:
             log = self.data_dir / "model-control.log"
             with log.open("ab") as output:
                 subprocess.run([str(powershell), "-NoProfile", "-NonInteractive", "-File", str(self.launcher),
-                                flag, "-DataDir", str(self.data_dir)],
+                                flag, "-DataDir", str(self.data_dir), "-ModelDir", str(self.model_dir)],
                                stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
                                timeout=55, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.SubprocessError):
