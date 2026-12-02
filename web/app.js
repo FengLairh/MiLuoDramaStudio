@@ -1201,7 +1201,14 @@ async function chooseModelFolder() {
   missingModelFiles = [];
   drawModelPlacement();
   try {
-    const result = await api("/api/models/directory", "POST", {language: locale});
+    let request = {language: locale};
+    if (window.studioModelFolder) {
+      const current = modelPlacement.selected || modelPlacement.configured || "";
+      const directory = await window.studioModelFolder.choose(current, locale);
+      if (!directory) return;
+      request = {directory};
+    }
+    const result = await api("/api/models/directory", "POST", request);
     if (result.modelPlacement) {
       modelPlacement = result.modelPlacement;
       notice(t("modelFolderSaved"));

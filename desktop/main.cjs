@@ -194,19 +194,26 @@ async function downloadAndRestart() {
   }
 }
 
-function registerUpdateHandlers() {
+function registerDesktopHandlers() {
   updateTarget = resolveUpdateTarget();
   updateState.supported = Boolean(updateTarget);
   if (fs.existsSync(path.join(updates, "last-error.json"))) {
     updateState = { ...updateState, status: "error", error: "updateInstallFailed" };
   }
   const handlers = { "studio-update:state": () => updateState,
+    "studio-model:choose-folder": async (directory, language) => {
+      const defaultPath = typeof directory === "string" && /^[a-z]:[\\/]/i.test(directory) ? directory : undefined;
+      const result = await dialog.showOpenDialog(window, {
+        title: language === "en" ? "Choose model folder" : "选择模型目录", defaultPath, properties: ["openDirectory"],
+      });
+      return result.canceled ? null : result.filePaths[0];
+    },
     "studio-update:check": checkUpdates, "studio-update:install": downloadAndRestart };
   for (const [channel, handler] of Object.entries(handlers)) {
-    ipcMain.handle(channel, event => {
+    ipcMain.handle(channel, (event, ...args) => {
       if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame ||
-          new URL(event.senderFrame.url).origin !== url) throw new Error("Unrecognized update request.");
-      return handler();
+          new URL(event.senderFrame.url).origin !== url) throw new Error("Unrecognized desktop request.");
+      return handler(...args);
     });
   }
 }
@@ -249,7 +256,7 @@ async function smokeReport(state) {
       title: document.title,
       ready: !!document.querySelector('#chapter-meta')?.textContent,
       library: !!document.querySelector('#nav-library'),
-      modelPlacement: document.querySelector('#choose-model-folder')?.disabled === false && document.querySelectorAll('#model-files li').length === 2,
+      modelPlacement: typeof window.studioModelFolder?.choose === 'function' && document.querySelector('#choose-model-folder')?.disabled === false && document.querySelectorAll('#model-files li').length === 2,
       updater: typeof window.studioUpdates?.check === 'function' && typeof window.studioUpdates?.downloadAndRestart === 'function',
       sharedGlobalsDisabled: typeof require === 'undefined' && typeof process === 'undefined',
     })`);
@@ -300,7 +307,7 @@ if (!app.requestSingleInstanceLock({ data })) {
     fs.mkdirSync(data, { recursive: true });
     Menu.setApplicationMenu(null);
     const state = await startBackend();
-    registerUpdateHandlers();
+    registerDesktopHandlers();
     createWindow();
     await window.loadURL(url);
     if (smoke) await smokeReport(state);

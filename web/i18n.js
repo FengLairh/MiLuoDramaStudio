@@ -153,6 +153,7 @@ function translateStatic() {
 
 const groupKeys = {"我的音色": "ownVoices", "Fish 本地试听": "fishArchive", "热门推荐": "trending", "热门声音": "popular", "默认语音": "defaults"};
 const messages = {
+  "请选择本机磁盘上的模型目录。": "Choose a model folder on a local drive.",
   "模型目录选择窗口已打开。": "The model folder picker is already open.",
   "无法打开或保存模型目录，请重试。": "Could not open or save the model folder. Please try again.",
   "找不到这个项目。": "This project could not be found.",

@@ -299,7 +299,12 @@ class Studio:
                 "selected": str(selected) if selected else None}
 
     def set_model_directory(self, directory):
-        folder = Path(directory).resolve()
+        if not isinstance(directory, (str, Path)) or "\0" in str(directory):
+            raise ClientError("请选择本机磁盘上的模型目录。")
+        folder = Path(directory)
+        if not folder.is_absolute() or folder.drive.startswith("\\\\"):
+            raise ClientError("请选择本机磁盘上的模型目录。")
+        folder = folder.resolve()
         missing = [name for name in LOCAL_MODEL_FILES if not (folder / name).is_file()]
         if missing:
             return {"missing": missing}
@@ -987,7 +992,11 @@ class API(BaseHTTPRequestHandler):
         elif parts == ["api", "models", "local"] and method == "POST":
             self.json(studio.control_model(self.body().get("action")), 202)
         elif parts == ["api", "models", "directory"] and method == "POST":
-            self.json(studio.choose_model_directory(self.body().get("language")))
+            body = self.body()
+            if "directory" in body:
+                self.json(studio.set_model_directory(body["directory"]))
+            else:
+                self.json(studio.choose_model_directory(body.get("language")))
         elif parts == ["api", "library"] and method == "GET":
             self.json(studio.library())
         elif len(parts) == 5 and parts[:3] == ["api", "library", "media"] and method == "GET":

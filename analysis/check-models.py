@@ -223,6 +223,13 @@ def verify_model_placement(folder):
             assert selected["selected"] == selected["configured"] == str(chosen)
         reopened = server.Studio()
         assert reopened.model_placement() == selected
+        for invalid in ("relative", "", None):
+            try:
+                reopened.set_model_directory(invalid)
+            except server.ClientError:
+                pass
+            else:
+                raise AssertionError("Invalid directory accepted")
         (directory / server.LOCAL_MODEL_FILES[1]).unlink()
         assert reopened.set_model_directory(directory) == {"missing": [server.LOCAL_MODEL_FILES[1]]}
         assert reopened.model_placement() == selected

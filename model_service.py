@@ -22,7 +22,7 @@ class LocalModelService:
         self.error = None
 
     def pick_directory(self, start, english):
-        # The embedded Python has no Tk. The same Windows picker serves desktop and localhost browser sessions.
+        # The localhost web version also needs a native picker to obtain an absolute path.
         title = "Select model folder" if english else "选择模型目录"
         result = subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-STA", "-File",
                                  str(self.launcher.with_name("Pick-ModelDirectory.ps1")), str(start), title],
