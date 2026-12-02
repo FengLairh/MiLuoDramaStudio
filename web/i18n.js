@@ -1,6 +1,34 @@
 "use strict";
 
 const strings = {
+  projectManagement: ["项目管理", "Projects"], selectionHint: ["选中文字可添加标注，将光标放进彩色片段可修改标注。", "Select words to add a cue. Place the cursor in a colored phrase to edit its cue."],
+  analysisRouting: ["仅在点击「自动分析」时将原文交给所选智能体。", "The source is sent to the selected agent only when you choose Analyze."],
+  openScriptFile: ["打开剧本文件", "Open script file"], scriptSource: ["剧本或台词原文", "Script or dialogue"],
+  directImport: ["直接导入", "Import directly"], localAgent: ["分析智能体", "Analysis agent"], analyzeDialogue: ["自动分析", "Analyze"],
+  lineWorkshop: ["分析与调整", "Analyze & revise"], revisionHint: ["调整要求（可选）", "Revision notes (optional)"],
+  revisionExample: ["例如：语气更克制，保留最后一句", "For example: use a calmer tone and keep the last sentence."],
+  agentThinking: ["{0} 正在分析…", "{0} is analyzing…"], analysisPreview: ["分析预览", "Analysis preview"],
+  reviewAnalysis: ["已识别 {0} 段台词，确认后应用。", "{0} dialogue entries ready to review."],
+  useOriginal: ["返回原文", "Use original"], saveLine: ["保存台词", "Save line"], applyLine: ["应用调整", "Apply changes"],
+  importAnalyzed: ["导入分析结果", "Import analyzed lines"], editAnnotation: ["编辑标注", "Edit cue"],
+  annotationKind: ["标注类型", "Cue type"], annotationLabel: ["表演提示", "Performance cue"],
+  annotationExample: ["例如：压低声音", "For example: lower your voice"], removeTag: ["移除标注", "Remove cue"],
+  tagEmotion: ["情绪", "Emotion"], tagDelivery: ["语气", "Delivery"], tagEmphasis: ["重音", "Emphasis"], tagPause: ["停顿", "Pause"],
+  oneTagAtATime: ["请一次选择一个标注片段。", "Select one marked phrase at a time."],
+  selectWords: ["请先选中文字，或将光标放进已有标注。", "Select words or place the cursor in an existing cue."],
+  tagLimit: ["每句最多可添加 128 个标注。", "A line can contain up to 128 cues."], invalidTags: ["台词标注范围无效。", "The cue range is invalid."],
+  agentBusy: ["已有一项分析正在运行，请稍后再试。", "An analysis is already running. Try again shortly."],
+  agentLogin: ["请先登录所选智能体的本机 CLI。WorkBuddy 使用 CodeBuddy Code 的登录状态。", "Sign in to the selected local CLI. WorkBuddy uses the CodeBuddy Code login."],
+  agentUnavailable: ["未找到智能体运行环境，请检查 SDK 安装。", "Agent runtime unavailable. Check the SDK installation."],
+  codexUnavailable: ["未找到本机 Codex CLI，请安装或设置 MILUODRAMA_CODEX_EXE。", "Install the local Codex CLI or set MILUODRAMA_CODEX_EXE."],
+  agentTimeout: ["分析超时，可缩短剧本重试或直接导入。", "Analysis timed out. Try a shorter script or import directly."],
+  agentFailure: ["智能体调用失败，请检查其登录与网络，或直接导入。", "The agent request failed. Check sign-in and connectivity, or import directly."],
+  agentInput: ["请输入要分析的台词。", "Enter dialogue to analyze."], agentFormat: ["智能体返回的台词或标注无法使用，请重试。", "The agent returned invalid dialogue or cues. Try again."],
+  noDialogue: ["没有识别到对白，可编辑原文后再试。", "No spoken dialogue found. Edit the source and try again."],
+  scriptTooLong: ["请将剧本按章节分开，每次最多 48,000 个字符。", "Split the script into chapters of up to 48,000 characters."],
+  lineTooLong: ["单句最多 2,000 个字符，请拆分长段落。", "Split long passages into lines of up to 2,000 characters."],
+  scriptFileInvalid: ["无法读取该文件，请选择 TXT、MD 或 DOCX 剧本。", "Choose a readable TXT, MD or DOCX script."],
+  scriptFileSize: ["请选择小于 8 MB 的剧本文件。", "Choose a script file smaller than 8 MB."],
   navigation: ["工作台导航", "Studio navigation"],
   studio: ["工作台", "Studio"], library: ["声音库", "Voice library"],
   script: ["章节台词", "Chapter script"], cast: ["角色音色", "Cast"],
@@ -69,7 +97,7 @@ const strings = {
   chapterCount: ["{0} 句台词", "{0} lines"], chapterCountOne: ["1 句台词", "1 line"],
   chapterMeta: ["{0} · {1} 段已生成 · {2}", "{0} · {1} rendered · {2}"],
   saved: ["已保存", "Saved"], saving: ["保存中", "Saving"],
-  importScript: ["导入台词", "Import script"], generateChapter: ["生成本章", "Render chapter"],
+  importScript: ["导入剧本 / 台词", "Import script"], generateChapter: ["生成本章", "Render chapter"],
   lineSettings: ["台词参数", "Line settings"], emptySettings: ["从章节台词选择一句，调整角色、语速与停顿。", "Select a line to adjust its role, speed and pause."],
   currentRole: ["当前角色", "Current role"], speed: ["语速", "Speed"], gap: ["段后停顿（毫秒）", "Pause after (ms)"],
   generateLine: ["生成这一句", "Render line"], regenerateLine: ["重生成这一句", "Render again"],
@@ -193,6 +221,7 @@ const messages = {
   "下载第三方音频失败。": "Could not download the provider audio.",
 };
 function localizeError(message) {
+  if (Object.hasOwn(strings, message)) return t(message);
   if (locale !== "en" || !message) return message;
   if (messages[message]) return messages[message];
   const connection = message.match(/^测试连接失败，模型接口返回 HTTP (\d+)。$/);

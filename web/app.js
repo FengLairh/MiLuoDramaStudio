@@ -255,9 +255,11 @@ function rows() {
                    node("span", "", clip ? t("seconds", clip.seconds.toFixed(2)) : t("pendingLine")));
     const input = node("textarea");
     input.value = item.text;
+    input.maxLength = 2000;
     input.rows = Math.min(5, Math.max(1, Math.ceil(item.text.length / 40)));
     input.placeholder = t("inputLine");
     input.setAttribute("aria-label", t("lineLabel", i + 1, role.name));
+    const editor = lineEditor(item, input);
     input.onfocus = () => select(item.id);
     input.oninput = () => {
       item.text = input.value;
@@ -268,7 +270,15 @@ function rows() {
       settings();
       edit(false);
     };
-    body.append(details, input);
+    const tools = node("div", "line-tools");
+    const analyze = node("button", "line-action", t("lineWorkshop"));
+    analyze.type = "button";
+    analyze.onclick = () => { select(item.id); showComposer(item); };
+    const tag = node("button", "line-action", t("editAnnotation"));
+    tag.type = "button";
+    tag.onclick = () => openTag(item, input);
+    tools.append(tag, analyze);
+    body.append(details, editor, tools);
     if (clip) {
       const peaks = node("div", "line-preview");
       peaks.setAttribute("aria-hidden", "true");
@@ -303,7 +313,7 @@ function settings() {
   $("empty-settings").hidden = !!item;
   $("selected-index").textContent = item ? String(index + 1).padStart(2, "0") : "";
   if (!item) return;
-  $("line-quote").textContent = item.text.trim() || t("wordless");
+  paintDialogue($("line-quote"), item.text || t("wordless"), item.tags);
   $("line-speaker").replaceChildren(...project.speakers.map(x => option(x.id, x.name)));
   $("line-speaker").value = item.speaker;
   $("speed").value = item.speed;
@@ -330,35 +340,6 @@ function draw() {
 
 function newLine(text = "", role = project.speakers[0].id) {
   return {id: uid(), speaker: role, text, gapMs: 240, speed: 1};
-}
-function importLines() {
-  const input = $("import-text").value.trim();
-  if (!input) return notice(t("pasteFirst"), true);
-  const roles = [...project.speakers], added = [];
-  for (const paragraph of input.split(/\r?\n/).map(x => x.trim()).filter(Boolean)) {
-    const match = paragraph.match(/^(?:(S(1[0-5]|[0-9]))|([甲乙丙丁]))\s*[:：]\s*(.*)$/i);
-    if (!match) {
-      if (added.length) added.at(-1).text += "\n" + paragraph;
-      else added.push(newLine(paragraph));
-      continue;
-    }
-    const number = match[1] ? Number(match[2]) : "甲乙丙丁".indexOf(match[3]);
-    while (roles.length <= number) {
-      const i = roles.length;
-      const name = !match[1] ? "甲乙丙丁"[i] : t("numberedRole", i + 1);
-      roles.push({id: uid(), name, color: colors[i % colors.length],
-                  language: "zh", reference: null, transcript: ""});
-    }
-    added.push(newLine(match[4], roles[number].id));
-  }
-  if (added.length + chapter().lines.length > 800) return notice(t("lineLimit"), true);
-  project.speakers = roles;
-  chapter().lines.push(...added);
-  selected = added[0]?.id;
-  $("import-dialog").close();
-  edit();
-  navigatePanel("script", $("open-import"));
-  notice(t("appended", added.length));
 }
 
 function openVoice(id) {
@@ -1069,8 +1050,7 @@ function wire() {
   });
   $("new-speaker").onclick = () => openVoice(null);
   submit("voice-dialog", storeVoice);
-  $("open-import").onclick = () => $("import-dialog").showModal();
-  submit("import-dialog", importLines);
+  wireDialogue();
   $("new-line").onclick = () => {
     if (chapter().lines.length >= 800) return notice(t("lineLimit"), true);
     const item = newLine("", line()?.speaker);

@@ -12,6 +12,8 @@
 
 ## 本机依赖
 
+「导入剧本 / 台词」支持 TXT、MD、DOCX 和粘贴文本。直接导入、原文编辑和手动标注可离线使用。点击「自动分析」会将当前文本交给选定智能体处理。Codex 需要本机已登录的 Codex CLI，WorkBuddy 使用 CodeBuddy Code CLI 的登录状态。导入和逐句调整都先显示分析预览。
+
 - 导入或处理音频使用 `ffmpeg.exe` 和 `ffprobe.exe`，请将 FFmpeg 的 `bin` 目录加入 PATH。
 - 在「设置 → 本地配音引擎 → 选择模型目录」选中已有 Drama 3 GGUF 和配套音频编码器的文件夹。工作台记住这个目录，下次启动模型时直接从中读取。CUDA 运行时默认读取 `E:\AI\Drama3-Local`，可通过 `MILUODRAMA_MODEL_ROOT` 指定。
 - Fish 本地试听默认读取 `D:\WorkSpace\DSH_Space\fish_audio_voice_library\voices`，可通过 `MILUODRAMA_VOICE_ARCHIVE` 指定已有试听目录。

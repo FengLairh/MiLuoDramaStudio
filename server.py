@@ -24,6 +24,7 @@ import wave
 import zipfile
 
 from model_service import LocalModelService
+import dialogue
 import openapi_audio as openapi
 import provider_credentials as credentials
 import seedance_audio as cloud
@@ -254,6 +255,7 @@ class Studio:
         self.model_dir.mkdir(parents=True, exist_ok=True)
         self.local_model = LocalModelService(ROOT / "Start.ps1", DATA, self.model_dir, lambda: self.engine.state)
         self.folder_picker_lock = threading.Lock()
+        self.agent_busy = threading.Lock()
         self.cloud = cloud.SeedanceAudio()
         self.cloud_slots = threading.BoundedSemaphore(cloud.MAX_PARALLEL)
         self.provider_lock = threading.Lock()
@@ -286,7 +288,7 @@ class Studio:
 
     def active_job_count(self):
         with self.lock:
-            return sum(job["status"] in ACTIVE_JOBS for job in self.jobs.values())
+            return sum(job["status"] in ACTIVE_JOBS for job in self.jobs.values()) + int(self.agent_busy.locked())
 
     def model_placement(self):
         settings_file = DATA / "model-directory.json"
@@ -579,8 +581,13 @@ class Studio:
                     if lid in line_ids or line.get("speaker") not in ids:
                         raise ClientError("台词编号重复或角色无效。")
                     line_ids.add(lid)
+                    text = str(line.get("text", ""))[:2000]
+                    try:
+                        tags = dialogue.annotations(text, line.get("tags", []))
+                    except ValueError:
+                        raise ClientError("invalidTags") from None
                     lines.append({
-                        "id": lid, "speaker": line["speaker"], "text": str(line.get("text", ""))[:2000],
+                        "id": lid, "speaker": line["speaker"], "text": text, "tags": tags,
                         "gapMs": round(as_number(line.get("gapMs"), 0, 10000, 240)),
                         "speed": round(as_number(line.get("speed"), 0.6, 1.7, 1), 2),
                     })
@@ -965,7 +972,7 @@ class API(BaseHTTPRequestHandler):
         method = "GET" if self.command == "HEAD" else self.command
         studio = self.server.studio
         if parts[0] != "api":
-            files = {"": "index.html", "app.js": "app.js", "i18n.js": "i18n.js", "style.css": "style.css"}
+            files = {"": "index.html", "app.js": "app.js", "dialogue.js": "dialogue.js", "i18n.js": "i18n.js", "style.css": "style.css"}
             if method != "GET":
                 raise ClientError("页面不存在。", 404)
             if len(parts) == 1 and parts[0] in files:
@@ -987,6 +994,26 @@ class API(BaseHTTPRequestHandler):
                        "available": local["state"] == "ready", "service": local, "activeJobs": studio.active_job_count()})
         elif parts == ["api", "models"] and method == "GET":
             self.json(studio.models())
+        elif parts == ["api", "dialogue", "analyze"] and method == "POST":
+            body = self.body()
+            if not studio.agent_busy.acquire(blocking=False):
+                raise ClientError("agentBusy", 409)
+            try:
+                lines = dialogue.analyze(body)
+            except ValueError as error:
+                raise ClientError(str(error)) from None
+            finally:
+                studio.agent_busy.release()
+            self.json({"lines": lines})
+        elif parts == ["api", "dialogue", "docx"] and method == "POST":
+            length = int(self.headers.get("Content-Length", 0))
+            if not 0 < length <= 8_000_000:
+                raise ClientError("scriptFileSize")
+            try:
+                text = dialogue.docx_text(self.rfile.read(length))
+            except ValueError as error:
+                raise ClientError(str(error)) from None
+            self.json({"text": text})
         elif parts == ["api", "models", "test"] and method == "POST":
             self.json(studio.test_provider(self.body()))
         elif parts == ["api", "models", "local"] and method == "POST":

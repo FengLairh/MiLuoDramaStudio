@@ -48,6 +48,7 @@ async function startBackend() {
   try {
     backend = spawn(python, ["-B", "-u", path.join(backendDir, "server.py"), "--port", String(port), "--data-dir", data], {
       cwd: backendDir, windowsHide: true, stdio: ["ignore", log, log],
+      env: { ...process.env, MILUODRAMA_AGENT_NODE: process.execPath },
     });
     backend.on("error", error => { childError = error; });
   } finally {

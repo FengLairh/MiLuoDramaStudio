@@ -7,9 +7,10 @@
   <meta name="theme-color" content="#101114">
   <title>MiLuoDramaStudio</title>
   <link rel="icon" href="/assets/icons/microphone-stage.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/style.css?v=13">
-  <script src="/i18n.js?v=9" defer></script>
-  <script src="/app.js?v=12" defer></script>
+  <link rel="stylesheet" href="/style.css?v=14">
+  <script src="/i18n.js?v=10" defer></script>
+  <script src="/dialogue.js?v=1" defer></script>
+  <script src="/app.js?v=13" defer></script>
 </head>
 <body>
   <div class="app-frame">
@@ -34,13 +35,16 @@
         <button id="nav-settings" class="feature-link settings-link" type="button" data-title="studioSettings" data-aria="studioSettings" aria-controls="settings-section" aria-expanded="false"><i class="icon i-gear-six" aria-hidden="true"></i><span data-t="studioSettings"></span></button>
       </nav>
       <main class="view-stack">
+        <section class="project-bar" aria-labelledby="project-bar-title">
+          <div class="project-switch"><i class="icon i-squares-four" aria-hidden="true"></i><div><h2 id="project-bar-title" data-t="projectManagement"></h2><select id="projects" data-aria="switchProject"></select></div></div>
+          <div class="section-actions"><button id="rename-project" class="button ghost" type="button" data-t="projectSettings"></button><button id="new-project" class="button ghost project-create" type="button"><i class="icon i-plus" aria-hidden="true"></i><span data-t="newProject"></span></button></div>
+        </section>
         <div id="dubbing-view">
           <section class="stage" id="studio-stage" aria-labelledby="chapter-title">
             <div class="stage-art" aria-hidden="true"></div>
             <div class="stage-layout">
               <div class="stage-left">
                 <div class="project-header">
-                  <div class="project-row"><select id="projects" data-aria="switchProject"></select><button id="new-project" class="icon-button" type="button" data-title="newProject" data-aria="newProject"><i class="icon i-plus" aria-hidden="true"></i></button><button id="rename-project" class="icon-button" type="button" data-title="projectSettings" data-aria="projectSettings"><i class="icon i-gear-six" aria-hidden="true"></i></button></div>
                   <h1 id="chapter-title" data-t="studio"></h1>
                   <p id="chapter-meta" class="chapter-meta"></p>
                 </div>
@@ -106,7 +110,7 @@
     </div>
     <div class="drawer-dock">
       <section id="script-section" class="drawer-panel script-area" aria-labelledby="script-title" inert>
-        <div class="section-heading"><div><h2 id="script-title" tabindex="-1" data-t="script"></h2><p class="subtle" data-t="pauseHint"></p></div><div class="section-actions"><button id="rename-chapter" type="button" class="button ghost" data-t="chapterSettings"></button><button id="new-line" type="button" class="button primary"><i class="icon i-plus" aria-hidden="true"></i><span data-t="addLine"></span></button><button id="close-script" type="button" class="icon-button" data-title="close" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div></div>
+        <div class="section-heading"><div><h2 id="script-title" tabindex="-1" data-t="script"></h2><p class="subtle" data-t="selectionHint"></p></div><div class="section-actions"><button id="rename-chapter" type="button" class="button ghost" data-t="chapterSettings"></button><button id="script-import" type="button" class="button ghost" data-t="importScript"></button><button id="new-line" type="button" class="button primary"><i class="icon i-plus" aria-hidden="true"></i><span data-t="addLine"></span></button><button id="close-script" type="button" class="icon-button" data-title="close" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div></div>
         <div id="lines" class="lines drawer-scroll"></div>
       </section>
       <section id="cast-section" class="drawer-panel" aria-labelledby="cast-title" inert>
@@ -187,10 +191,22 @@
   <dialog id="import-dialog" aria-labelledby="import-title">
     <form method="dialog" class="dialog-body">
       <div class="dialog-top"><h2 id="import-title" data-t="importScript"></h2><button type="button" data-dismiss class="icon-button" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div>
-      <p class="subtle" data-t="importHelp"></p><textarea id="import-text" rows="9" data-aria="script" data-placeholder="importExample"></textarea>
-      <div class="dialog-actions"><button type="button" data-dismiss class="button ghost" data-t="cancel"></button><button id="do-import" value="default" class="button primary" data-t="append"></button></div>
+      <div id="script-file-row" class="script-file-row"><button type="button" id="pick-script" class="button ghost"><i class="icon i-upload-simple" aria-hidden="true"></i><span data-t="openScriptFile"></span></button><span id="file-caption" class="subtle">TXT · MD · DOCX</span><input id="script-file" type="file" accept=".txt,.md,.docx" hidden></div>
+      <label class="field"><span id="source-label" data-t="scriptSource"></span><textarea id="import-text" rows="6" maxlength="48000" data-placeholder="importExample"></textarea></label>
+      <label id="revision-field" class="field" hidden><span data-t="revisionHint"></span><input id="revision-note" maxlength="500" data-placeholder="revisionExample"></label>
+      <div class="analysis-controls"><label class="field"><span data-t="localAgent"></span><select id="dialogue-agent"><option value="codex">Codex</option><option value="workbuddy">WorkBuddy / CodeBuddy</option></select></label><button type="button" id="analyze-dialogue" class="button ghost" data-t="analyzeDialogue"></button></div>
+      <p id="analysis-status" class="subtle" role="status"></p>
+      <section id="analysis-preview" hidden><div class="setting-title"><h3 data-t="analysisPreview"></h3><button id="use-original" type="button" class="text-link" data-t="useOriginal"></button></div><div id="analysis-lines"></div></section>
+      <div class="dialog-actions"><button type="button" data-dismiss class="button ghost" data-t="cancel"></button><button id="do-import" type="submit" class="button primary" data-t="directImport"></button></div>
     </form>
   </dialog>
+  <dialog id="tag-dialog" aria-labelledby="tag-title"><form class="dialog-body">
+    <div class="dialog-top"><h2 id="tag-title" data-t="editAnnotation"></h2><button type="button" data-dismiss class="icon-button" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div>
+    <blockquote id="tag-quote"></blockquote>
+    <label class="field"><span data-t="annotationKind"></span><select id="tag-kind"><option value="emotion" data-t="tagEmotion"></option><option value="delivery" data-t="tagDelivery"></option><option value="emphasis" data-t="tagEmphasis"></option><option value="pause" data-t="tagPause"></option></select></label>
+    <label class="field"><span data-t="annotationLabel"></span><input id="tag-label" maxlength="48" data-placeholder="annotationExample"></label>
+    <div class="dialog-actions"><button id="remove-tag" class="button ghost danger" type="button" data-t="removeTag" hidden></button><button type="button" class="button ghost" data-dismiss data-t="cancel"></button><button type="submit" class="button primary" data-t="save"></button></div>
+  </form></dialog>
   <dialog id="voice-dialog" aria-labelledby="voice-heading">
     <form method="dialog" class="dialog-body">
       <div class="dialog-top"><h2 id="voice-heading"></h2><button type="button" data-dismiss class="icon-button" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div>

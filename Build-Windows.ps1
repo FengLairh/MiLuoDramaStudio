@@ -37,11 +37,15 @@ New-Item -ItemType Directory -Path $catalog -Force | Out-Null
 $runtime = Join-Path $studio 'python'
 Expand-Archive -LiteralPath $archive -DestinationPath $runtime
 [IO.File]::AppendAllText((Join-Path $runtime 'python312._pth'), "`r`n..\backend`r`n", [Text.Encoding]::ASCII)
-foreach ($file in @('server.py','model_service.py','openapi_audio.py','provider_credentials.py','seedance_audio.py','Start.ps1','Pick-ModelDirectory.ps1')) {
+foreach ($file in @('server.py','dialogue.py','model_service.py','openapi_audio.py','provider_credentials.py','seedance_audio.py','Start.ps1','Pick-ModelDirectory.ps1')) {
     Copy-Item -LiteralPath (Join-Path $project $file) -Destination $backend
 }
 Copy-Item -LiteralPath (Join-Path $project 'catalog/fish-zh.json') -Destination $catalog
 Copy-Item -LiteralPath (Join-Path $project 'web') -Destination $backend -Recurse
+$agents = Join-Path $project 'agents'
+& $npm ci --prefix $agents --omit=optional --ignore-scripts --prefer-offline --no-audit --no-fund
+if ($LASTEXITCODE) { throw 'Failed to restore the dialogue agent SDKs.' }
+Copy-Item -LiteralPath $agents -Destination (Join-Path $backend 'agents') -Recurse
 & (Join-Path $runtime 'python.exe') -B -c 'import server; print(server.MODEL_NAME)'
 if ($LASTEXITCODE) { throw 'The embedded Python runtime could not import the workbench.' }
 

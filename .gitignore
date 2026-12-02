@@ -5,7 +5,10 @@
 *.gguf
 /desktop/.build/
 /desktop/node_modules/
+/agents/node_modules/
 /analysis/*
+!/analysis/check-dialogue.py
+!/analysis/check-dialogue-desktop.cjs
 !/analysis/check-models.py
 !/analysis/check-ui.mjs
 /design-qa.md
