@@ -1,51 +1,47 @@
 # MiLuoDramaStudio
 
-在 Windows 上编辑对白、管理角色音色、生成配音并导出分轨的本地工作台。支持本地 Drama 3 和可选的第三方语音合成服务。
+Windows 上的剧本配音工作台。把剧本拆成角色对白，标出每句的语气和重音，逐句试听，最后导出混音、角色分轨和字幕。界面支持简体中文和 English。
 
-打开 [本地工作台](http://127.0.0.1:8768)。首次启动可运行同目录的 `Start-Voice-Studio.cmd`。右上角显示引擎状态，可在中文和 English 之间切换。语言会记在当前浏览器里，项目名称、台词和音色资料采用原文。
+**Windows x64 · v0.1.6**　 [下载安装版](https://github.com/FengLairh/MiLuoDramaStudio/releases/download/v0.1.6/MiLuoDramaStudio-Setup-0.1.6.exe) · [下载单文件便携版](https://github.com/FengLairh/MiLuoDramaStudio/releases/download/v0.1.6/MiLuoDramaStudio-Portable-0.1.6.exe) · [查看最新版本](https://github.com/FengLairh/MiLuoDramaStudio/releases/latest)
 
-## Windows 打包
+![MiLuoDramaStudio 0.1.6 工作台，演示项目《雾港来信》打开在第一章，可切换项目和章节、导入剧本、选择配音模型并试听](docs/screenshots/workbench.jpg)
 
-在 Windows x64 的 Node.js 构建环境运行 `./Build-Windows.ps1`，使用 `desktop/package.json` 的版本和已锁定的 Electron 依赖生成 NSIS 安装包、单文件便携 EXE 和 `win-unpacked`，产物位于 `dist/windows-electron/`。用 `Open-Packaged-Workspace.cmd` 可让桌面版打开本工程的现有数据。使用方式和本机依赖见 [Windows 使用说明](WINDOWS.md)。
+## 从剧本到配音
 
-Windows 安装版与单文件便携版可从「设置 → 软件更新」连接 [GitHub Releases](https://github.com/FengLairh/MiLuoDramaStudio/releases)，下载对应版本并重启。私有仓库需要具有读取权限的 GitHub CLI 登录或 `MILUODRAMA_GITHUB_TOKEN`。
+1. **导入剧本。** 在「项目管理」新建项目，再打开「导入剧本 / 台词」。可粘贴原文或打开 TXT、Markdown、Word（DOCX）文件。已有角色前缀时可以直接导入，例如 `林遥：你听，雾里还有一声汽笛。`；完整剧本可选「自动分析」，先预览提取的角色和对白，再加入当前章。
+2. **逐句调整。** 在「章节台词」里直接修改对白，或用「分析与调整」按要求改写。选中文字点「编辑标注」，用四种颜色区分情绪、语气、重音和停顿。表演提示随项目保存，配音时只读正文。要让音频真正停顿 0.4 秒，可在句内输入 `[pause:0.4]`。
+3. **配音和导出。** 给角色绑定音色，生成单句或整章后，在时间线上试听。可以导出混合 WAV，也可以按章节或整个项目导出 ZIP，内含混音、同一时间轴上的角色分轨、SRT 字幕和逐句时间码。
 
-## 使用
+![《雾港来信》的章节台词编辑器，林遥和周驰的对白按顺序排列，彩色片段标出表演提示](docs/screenshots/dialogue.jpg)
 
-工作台顶部的「项目管理」可切换、新建或重命名配音项目。在工作台或章节台词里打开「导入剧本 / 台词」，可以粘贴原文或选择 TXT、Markdown、Word（DOCX）文件。「直接导入」按角色名前缀拆句；「自动分析」通过选定智能体提取人物、对白和表演提示，预览后点「导入分析结果」才写入当前章。
+<details>
+<summary>查看剧本导入窗口</summary>
 
-每句下方的「分析与调整」可单独编辑或按要求改写一句。选中文字点「编辑标注」可添加情绪、语气、重音或停顿提示；把光标放入彩色片段，可修改或移除已有提示。颜色和提示单独保存在项目中，配音使用台词正文。手动输入的 `[pause:0.4]` 仍可生成实际静音。
+![剧本导入窗口，显示虚构角色的对白、Codex 智能体选择框，以及自动分析和直接导入按钮](docs/screenshots/import.jpg)
 
-自动分析使用本机 SDK，台词由所选智能体的模型服务处理。Codex 使用本机已登录的 Codex CLI，若安装在自定义位置，可用 `MILUODRAMA_CODEX_EXE` 指向 `codex.exe`。WorkBuddy 使用腾讯 CodeBuddy Code 的官方 SDK 和 CLI 登录状态，首次使用可在终端中运行 `codebuddy` 登录。Windows 发行版自带 SDK 与 JavaScript 运行环境；源码网页版需安装 Node.js，并在 `agents/` 下运行 `npm ci --omit=optional --ignore-scripts`。
+</details>
 
-1. 创建项目和章节。按需要为角色上传 0.5–30 秒参考录音，并填入录音的原话。
-2. 用“导入台词”粘贴每行带角色标签的台本，例如 S0 和 S1。标签对应角色列表中的顺序。也可直接添加台词。
-3. 选中台词可调整角色、语速和段后停顿。在句内插入 [pause:0.4] 会保留 0.4 秒数字静音。
-4. 生成本章或单句。主舞台下方可播放、暂停、跳到下一段、静音和拖动时间线。试听确认后，导出当前章节或整个项目。
+以上为 v0.1.6 Windows 桌面版实际运行截图，使用虚构演示项目《雾港来信》。
 
-左侧功能栏可切换「工作台」与「声音库」，也可跳到章节台词和角色音色。主舞台下方的「音色快听」提供现有声音库的本地试听入口。声音库支持搜索、分类、分页和多样本切换。可将「我的音色」应用到当前项目的角色，也可导入录音、原文和标签保存为库内音色。
+## 选择配音方式
 
-「Fish 本地试听」读取 `D:\WorkSpace\DSH_Space\fish_audio_voice_library\voices` 下的名称、封面、语言、标签和试听样本。点击卡片可在底部播放器试听，有多个样本时可切换。点击「用于配音」后，可绑定已有参考，或选用当前 Fish 试听并核对自动带入的录音原文。缺少本地试听时可上传一段参考录音及原文，再绑定到角色。
+| 使用场景 | 在哪里设置 |
+| --- | --- |
+| 用本地 Drama 3 配音 | 在「设置 → 本地配音引擎」选择包含两份 GGUF 文件的文件夹，再启动模型。可在本地任务结束后停止并卸载模型。[模型下载、放置位置与校验](model/README.md) |
+| 用第三方语音服务 | 在「设置 → 第三方音频」填写 Base URL 和 API Key，测试连接后，在工作台选择可用的配音模型。已验证的模型显示绿点，密钥保存在 Windows 凭据管理器中。 |
+| 给角色选音色 | 在「声音库」按名称、分类搜索并试听，点「用于配音」绑定角色。也可导入 0.5–30 秒的参考录音并填写原话。 |
+| 用智能体整理台词 | 在导入或逐句调整时选择 Codex 或 WorkBuddy。仅在点击「自动分析」时将文本交给所选智能体；直接导入和手工标注可离线使用。Codex 需要本机 Codex CLI 登录，WorkBuddy 使用 CodeBuddy Code CLI 登录。 |
 
-Fish Audio 目录条目可按热门推荐、热门声音和默认语音筛选。和本地目录同 ID 的条目共用一张音色卡片，其余条目通过原站入口试听。
+**首次使用**请确认 FFmpeg 和 ffprobe 已加入 PATH。桌面版的项目数据默认保存在 `%LOCALAPPDATA%\MiLuoDramaStudio\data`。已有版本可在「设置 → 软件更新」检查、下载并重启。私有仓库更新需要有读取权限的 GitHub CLI 登录状态或 `MILUODRAMA_GITHUB_TOKEN`。[Windows 安装与配置](WINDOWS.md)
 
-分轨 ZIP 包含混音、同时间轴的每角色 WAV、SRT 和逐句时间码。每句采用最近一次成功生成且仍匹配当前台词、音色与语速的音频。本地和第三方生成结果均可在同一章节试听及导出，切换模型或关闭服务时会保留可用的成品。
+<details>
+<summary>源码启动、构建与开发验证</summary>
 
-## 模型与第三方服务
+- **启动工作台。** 在 Windows 上运行 `Start-Voice-Studio.cmd`。只启动网页可用 `.\Start.ps1 -WebOnly`，随后打开 [本地工作台](http://127.0.0.1:8768)。推理服务默认监听 8767 端口。
+- **本机资源。** 源码工作区数据位于 `data/`。CUDA 运行时默认从 `E:\AI\Drama3-Local` 读取，可通过 `MILUODRAMA_MODEL_ROOT` 修改。显存有限时，启动器支持 `-SingleGpu` 与 `-CpuMoeLayers`。Fish 本地试听目录可通过 `MILUODRAMA_VOICE_ARCHIVE` 指定。
+- **智能体 SDK。** Windows 发行版自带两套 SDK 和 JavaScript 运行环境。源码网页版需安装 Node.js，再在 `agents/` 中运行 `npm ci --omit=optional --ignore-scripts`。自定义 Codex CLI 路径可通过 `MILUODRAMA_CODEX_EXE` 指定。
+- **第三方配音。** Seedance 使用异步音频接口；其他兼容服务通过 `GET /models` 发现模型，并用 `/audio/speech` 生成对白。第三方任务默认并行生成 2 句，本机最多 4 句。设置页可筛选音效生成和声音克隆模型。
+- **Windows 打包。** 在 Windows x64 的 Node.js 构建环境运行 `.\Build-Windows.ps1`，产物位于 `dist/windows-electron/`。可用 `Open-Packaged-Workspace.cmd` 让打包版打开本工程数据。
+- **回归测试。** 运行 `python -B analysis/check-dialogue.py` 验证剧本和标注，运行 `python -B analysis/check-models.py` 验证模型路由、并行配音和导出。
 
-- 左下角设置中的「启动模型」加载本地 Drama 3，「停止并卸载」结束它的推理进程。网页、试听和已生成结果可继续使用。正在运行本地生成时，先等待或停止当前任务。只启动网页可用 `Start.ps1 -WebOnly`。
-- 设置页直接填写 OpenAPI 兼容的 Base URL（如 `https://api.seedance.nz/v1`）和 API Key，点击「测试连接」。工作台通过 `GET /models` 检查连接，音频模型目录以绿点显示接口确认可用的项目。测试成功后，Key 由当前 Windows 用户的凭据管理器保存，留空可复测同一地址。
-- 在生成按钮上方选择连接已确认的第三方配音模型后，生成会把台词文本提交至所选服务。Seedance 使用异步音频接口，其他 OpenAPI 兼容服务使用同步 `/audio/speech`。角色可为所选模型填写音色 ID，本地参考录音留在本机。
-- 第三方任务沿用已保存的并行数，默认同时生成 2 句，本机共最多 4 句。不同项目可同时运行本地任务和第三方任务。停止任务会停止调度未提交的第三方请求，已提交的请求由服务商继续处理。
-- 设置页目录显示音效生成和声音克隆模型。章节配音模型在工作台的生成按钮旁选择。
-
-## 安装位置
-
-- 工作台监听 127.0.0.1:8768，推理服务监听 127.0.0.1:8767。
-- 在「设置 → 本地配音引擎」查看下次启动的模型目录。点击「选择模型目录」，选中已有两份 GGUF 的文件夹即可。模型下载与校验见 [Drama 3 模型说明](model/README.md)。默认 CUDA 运行时位于 `E:/AI/Drama3-Local`。
-- 项目、参考音色和生成缓存位于工作台的 data 目录。
-- Windows 启动器支持参数 -SingleGpu 与 -CpuMoeLayers，适合显存不足时切换到 RTX 3090 与 CPU 专家分层卸载。
-
-## 开发验证
-
-Windows 上运行 `python -B analysis/check-models.py` 可用本地模拟服务验证模型连接、凭据保存、并行任务和音频输出。音频检查需要 FFmpeg 和 ffprobe。
+</details>
