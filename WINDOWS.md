@@ -2,7 +2,16 @@
 
 1. 运行发行目录中的 `MiLuoDramaStudio-Setup-<版本>.exe` 安装，或双击 `MiLuoDramaStudio-Portable-<版本>.exe` 直接使用。
 2. 应用会打开桌面窗口，并启动随包提供的 Python 后台。
-3. 默认项目数据位于 `%LOCALAPPDATA%\MiLuoDramaStudio\data`，安装卸载不清理这个目录。已有项目可用 `MiLuoDramaStudio.exe --data-dir "已有数据目录"` 打开。
+3. 软件会自动创建项目工作区。已有工作区可通过启动参数 `--data-dir` 指定。
+
+## 配置本地音色库
+
+1. [从夸克网盘下载音色库 ZIP](https://pan.quark.cn/s/ef15773fed62)（提取码 `YNqY`），将它完整解压到自己选定的位置，保留包内的文件名和文件夹层级。解压出的 `voices` 文件夹里是逐个音色的子文件夹。
+2. 在资源管理器中打开 `voices`，点击地址栏，复制完整路径。即使解压工具多创建了一层外部文件夹，也以能看到各音色子文件夹的这一层为准。
+3. 在 Windows 开始菜单搜索「编辑帐户的环境变量」。在「用户变量」中新建或编辑 `MILUODRAMA_VOICE_ARCHIVE`，把复制的路径粘贴为变量值，并确定保存。
+4. 完全退出工作台，再从开始菜单或资源管理器启动。若从终端启动，请新开一个终端。进入「声音库」，选一条带试听的音色播放；点「用于配音」可选择角色并核对参考录音原文。
+
+包中有 1,000 个音色条目，其中 980 个带本地试听，共 1,024 段音频。若能看到音色名称却没有本地试听，请先核对变量指定的层级，再确认应用已重启。自己的录音也可以从「声音库 → 导入音色」单独添加。
 
 ## 软件更新
 
@@ -15,8 +24,7 @@
 「导入剧本 / 台词」支持 TXT、MD、DOCX 和粘贴文本。直接导入、原文编辑和手动标注可离线使用。点击「自动分析」会将当前文本交给选定智能体处理。Codex 需要本机已登录的 Codex CLI，WorkBuddy 使用 CodeBuddy Code CLI 的登录状态。导入和逐句调整都先显示分析预览。
 
 - 导入或处理音频使用 `ffmpeg.exe` 和 `ffprobe.exe`，请将 FFmpeg 的 `bin` 目录加入 PATH。
-- 在「设置 → 本地配音引擎 → 选择模型目录」选中已有 Drama 3 GGUF 和配套音频编码器的文件夹。工作台记住这个目录，下次启动模型时直接从中读取。CUDA 运行时默认读取 `E:\AI\Drama3-Local`，可通过 `MILUODRAMA_MODEL_ROOT` 指定。
-- Fish 本地试听默认读取 `D:\WorkSpace\DSH_Space\fish_audio_voice_library\voices`，可通过 `MILUODRAMA_VOICE_ARCHIVE` 指定已有试听目录。
+- 使用本地配音时，按[模型配置说明](model/README.md)准备两份 GGUF 和配套运行时，再到「设置 → 本地配音引擎」启动模型。音色库与推理模型分别设置。
 - 第三方 API 通过设置页连接，API Key 由当前 Windows 用户的凭据管理器保存。
 
 工作台使用 `127.0.0.1:8768`，本地模型使用 `127.0.0.1:8767`。启动日志位于所用数据目录的 `desktop-server.log`。本地模型通过设置页的开关单独管理。
