@@ -39,6 +39,25 @@ async function check() {
     const input = (selector, value) => evaluate('(() => { const e=document.querySelector(' + JSON.stringify(selector) +
       '); e.value=' + JSON.stringify(value) + '; e.dispatchEvent(new Event("input",{bubbles:true})); })()');
     await until('document.querySelector("#projects").value && document.querySelector("#chapter-meta").textContent');
+    await click("#nav-settings");
+    await until('!document.querySelector("#agent-fields").disabled');
+    await evaluate('document.querySelector("#settings-agent").value="workbuddy"; document.querySelector("#settings-agent").dispatchEvent(new Event("change"))');
+    await evaluate('document.querySelector("#agent-auth").value="key"; document.querySelector("#agent-auth").dispatchEvent(new Event("change"))');
+    assert(await evaluate('!document.querySelector("#agent-key-field").hidden'));
+    await click("#test-agent");
+    await until('!document.querySelector("#agent-fields").disabled');
+    assert((await evaluate('document.querySelector("#agent-status").textContent')).includes("API Key"));
+    assert((await evaluate('document.querySelector("#active-agent").textContent')).includes("Codex"));
+    await evaluate('document.querySelector("#settings-agent").value="codex"; document.querySelector("#settings-agent").dispatchEvent(new Event("change"))');
+    if (process.argv.includes("--with-agent")) {
+      await click("#test-agent");
+      await until('!document.querySelector("#agent-fields").disabled', 175000);
+      assert(await evaluate('document.querySelector("#agent-status").classList.contains("verified")'),
+        await evaluate('document.querySelector("#agent-status").textContent'));
+      assert.equal(JSON.parse(fs.readFileSync(path.join(data,"agent-connections.json"),"utf8")).active,"codex");
+      console.log("Settings connected to the local Codex SDK using a real sample line.");
+    }
+    await click("#close-settings");
     await click("#new-project");
     await input("#name-input", "Script QA");
     await click("#save-name");
@@ -48,6 +67,8 @@ async function check() {
     await click("#save-name");
     await until('document.querySelector("#projects").selectedOptions[0]?.text === "Dialogue QA"');
     await click("#open-import");
+    assert.equal(await evaluate('document.querySelector("#import-dialog select#settings-agent, #import-dialog select#dialogue-agent")'), null);
+    assert((await evaluate('document.querySelector("#dialogue-agent").textContent')).includes("Codex"));
     await input("#import-text", "甲：等等，我在这里。\n小江：好，我听见了。");
     await click("#do-import");
     await until('document.querySelectorAll(".line").length === 2');

@@ -111,7 +111,7 @@ def codex_executable():
     return None
 
 
-def analyze(body):
+def analyze(body, *, model="", api_key=""):
     mode, provider, text = (body.get(k) for k in ("mode", "provider", "text"))
     if mode not in ("import", "line") or provider not in ("codex", "workbuddy") or not isinstance(text, str) or not text.strip():
         raise ValueError("agentInput")
@@ -121,19 +121,28 @@ def analyze(body):
     node = os.environ.get("MILUODRAMA_AGENT_NODE") or shutil.which("node")
     if not node or not (bridge.parent / "node_modules").is_dir():
         raise ValueError("agentUnavailable")
-    request = {"provider": provider, "material": {"mode": mode, "text": text, "speaker": str(body.get("speaker", ""))[:40],
+    request = {"provider": provider, "model": model, "apiKey": api_key,
+               "material": {"mode": mode, "text": text, "speaker": str(body.get("speaker", ""))[:40],
                "instruction": str(body.get("instruction", ""))[:500], "language": "en" if body.get("language") == "en" else "zh"}}
     if provider == "codex":
         request["codexPath"] = codex_executable()
         if not request["codexPath"]:
             raise ValueError("codexUnavailable")
         config = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml"
-        with config.open("rb") if config.is_file() else io.BytesIO() as stream:
+        with config.open("rb") if config.is_file() and not api_key else io.BytesIO() as stream:
             request["mcpNames"] = list(tomllib.load(stream).get("mcp_servers", {}))
     env = os.environ.copy()
     if os.environ.get("MILUODRAMA_AGENT_NODE"):
         env["ELECTRON_RUN_AS_NODE"] = "1"
     with TemporaryDirectory(prefix="miluodrama-dialogue-") as cwd:
+        if api_key and provider == "codex":
+            # Keep this explicit API-key connection independent of local CLI provider and login overrides.
+            home = Path(cwd) / "codex"
+            home.mkdir()
+            env["CODEX_HOME"] = str(home)
+        if api_key and provider == "workbuddy":
+            for name in ("CODEBUDDY_AUTH_TOKEN", "CODEBUDDY_BASE_URL", "BASE_URL", "ANTHROPIC_BASE_URL"):
+                env.pop(name, None)
         proc = subprocess.Popen([node, str(bridge)], cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:

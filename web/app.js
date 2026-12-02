@@ -677,7 +677,7 @@ function openPanel(name, trigger) {
   $("browse-library").setAttribute("aria-expanded", String(name === "library"));
   if (name) $(name + "-title").focus({preventScroll: true});
   updateTransport();
-  if (name === "settings") bind(loadModels)();
+  if (name === "settings") { bind(loadModels)(); void loadAgentConnections(true); }
   if (name !== "library") return;
   if (!library) $("library-count").textContent = t("loadingVoices");
   bind(loadLibrary)();
@@ -975,6 +975,7 @@ function wire() {
     localStorage.setItem("miluodrama-language", locale);
     languageNames = new Intl.DisplayNames([locale], {type: "language"});
     translateStatic();
+    drawAgentSettings();
     drawEngine();
     drawModelPlacement();
     drawAppUpdate();

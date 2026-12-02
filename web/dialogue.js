@@ -2,6 +2,72 @@
 
 const tagKinds = {emotion: "tagEmotion", delivery: "tagDelivery", emphasis: "tagEmphasis", pause: "tagPause"};
 let composition, tagTarget, importDraft = "";
+const agentNames = {codex: "Codex", workbuddy: "WorkBuddy / CodeBuddy"};
+let connections, connecting = false, connectionError = "", agentLoadSequence = 0;
+
+function currentAgent() {
+  // Retain the previous per-browser preference until the first workspace connection is saved.
+  return connections?.active || (localStorage.getItem("miluodrama-dialogue-agent") === "workbuddy" ? "workbuddy" : "codex");
+}
+
+function drawAgentSettings() {
+  const selected = $("settings-agent").value, profile = connections?.profiles[selected];
+  const withKey = $("agent-auth").value === "key";
+  const matches = profile && profile.auth === $("agent-auth").value && profile.model === $("agent-model").value.trim() && !$("agent-key").value;
+  const verified = Boolean(matches && !connecting && !connectionError);
+  $("agent-fields").disabled = !connections || connecting;
+  $("active-agent").textContent = $("dialogue-agent").textContent = t("activeAgent", agentNames[currentAgent()]);
+  $("agent-key-field").hidden = !withKey;
+  $("agent-key").placeholder = t(profile?.auth === "key" ? "savedAgentKey" : "enterAgentKey");
+  $("agent-auth-help").textContent = t(withKey ? "agentKeyHelp" : selected === "codex" ? "codexAuthHelp" : "buddyAuthHelp");
+  const status = $("agent-status");
+  status.classList.toggle("verified", verified);
+  status.textContent = connectionError ? localizeError(connectionError) : connecting ? t("agentTestPending") :
+    verified ? t("agentLastTest", new Date(profile.testedAt).toLocaleString(locale)) : t("agentNotTested");
+}
+
+function fillAgentProfile() {
+  const profile = connections?.profiles[$("settings-agent").value];
+  $("agent-auth").value = profile?.auth || "local";
+  $("agent-model").value = profile?.model || "";
+  $("agent-key").value = connectionError = "";
+  drawAgentSettings();
+}
+
+async function loadAgentConnections(syncForm = false) {
+  if (connecting) return;
+  const sequence = ++agentLoadSequence;
+  try {
+    const result = await api("/api/agents");
+    if (sequence !== agentLoadSequence || connecting) return;
+    const first = !connections;
+    connections = result;
+    if (first || syncForm) {
+      $("settings-agent").value = currentAgent();
+      fillAgentProfile();
+    } else drawAgentSettings();
+  } catch (error) {
+    if (sequence === agentLoadSequence) { connectionError = error.message; drawAgentSettings(); }
+  }
+}
+
+async function testAgentConnection() {
+  if (connecting || !connections) return;
+  ++agentLoadSequence;
+  connecting = true;
+  connectionError = "";
+  drawAgentSettings();
+  try {
+    connections = await api("/api/agents/test", "POST", {provider: $("settings-agent").value, auth: $("agent-auth").value,
+      model: $("agent-model").value.trim(), apiKey: $("agent-auth").value === "key" ? $("agent-key").value : ""});
+    fillAgentProfile();
+  } catch (error) {
+    connectionError = error.message;
+  } finally {
+    connecting = false;
+    drawAgentSettings();
+  }
+}
 
 function paintDialogue(element, text, tags = []) {
   const content = document.createDocumentFragment();
@@ -156,7 +222,8 @@ function showComposer(item = null) {
   $("import-text").value = item ? item.text : importDraft;
   $("script-file").value = "";
   $("file-caption").textContent = "TXT · MD · DOCX";
-  $("dialogue-agent").value = localStorage.getItem("miluodrama-dialogue-agent") === "workbuddy" ? "workbuddy" : "codex";
+  drawAgentSettings();
+  void loadAgentConnections();
   resetProposal();
   $("import-dialog").showModal();
 }
@@ -206,11 +273,11 @@ async function analyzeDialogue() {
   const generation = c.sequence;
   c.busy = true;
   $("analyze-dialogue").disabled = true;
-  $("analysis-status").textContent = t("agentThinking", $("dialogue-agent").selectedOptions[0].text);
+  $("analysis-status").textContent = t("agentThinking", agentNames[currentAgent()]);
   try {
     const {lines} = await api("/api/dialogue/analyze", "POST", {
       mode: c.item ? "line" : "import", text, speaker: c.item ? voice(c.item.speaker).name : "",
-      provider: $("dialogue-agent").value, language: locale, instruction: c.item ? $("revision-note").value : "",
+      provider: currentAgent(), language: locale, instruction: c.item ? $("revision-note").value : "",
     });
     if (composition !== c || c.sequence !== generation) return;
     c.proposal = lines;
@@ -258,10 +325,11 @@ function wireDialogue() {
   $("pick-script").onclick = () => $("script-file").click();
   $("script-file").onchange = () => readScriptFile($("script-file").files[0]);
   $("analyze-dialogue").onclick = bind(analyzeDialogue);
-  $("dialogue-agent").onchange = () => {
-    localStorage.setItem("miluodrama-dialogue-agent", $("dialogue-agent").value);
-    resetProposal();
-  };
+  $("settings-agent").onchange = fillAgentProfile;
+  $("agent-auth").onchange = () => { $("agent-key").value = connectionError = ""; drawAgentSettings(); };
+  $("agent-model").oninput = $("agent-key").oninput = () => { connectionError = ""; drawAgentSettings(); };
+  $("agent-settings").onsubmit = event => { event.preventDefault(); void testAgentConnection(); };
+  void loadAgentConnections(true);
   $("import-text").oninput = $("revision-note").oninput = $("use-original").onclick = resetProposal;
   $("import-dialog").addEventListener("close", () => {
     // A close event can arrive after the dialog was reopened for a different line.

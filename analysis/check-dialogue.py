@@ -44,6 +44,55 @@ def check():
         assert loaded["text"] == row["text"] and loaded["tags"] == lines[0]["tags"]
 
 
+def check_connections():
+    from contextlib import ExitStack
+    import json
+    store = {}
+    with ExitStack() as stack:
+        root = Path(stack.enter_context(TemporaryDirectory()))
+        stack.enter_context(patch.object(server, "DATA", root))
+        run = stack.enter_context(patch.object(dialogue, "analyze", return_value=[]))
+        stack.enter_context(patch.object(server.credentials, "write", side_effect=store.__setitem__))
+        stack.enter_context(patch.object(server.credentials, "read", side_effect=lambda k: store.get(k, "")))
+        stack.enter_context(patch.object(server.credentials, "remove", side_effect=store.pop))
+        studio = server.Studio()
+        assert studio.agent_connections()["active"] is None
+        studio.analyze_dialogue({"provider": "workbuddy", "mode": "line", "text": "Test"})
+        assert run.call_args.args[0]["provider"] == "workbuddy"  # Existing browser preference.
+        codex = {"provider": "codex", "auth": "local", "model": ""}
+        buddy = {"provider": "workbuddy", "auth": "key", "apiKey": "fixture-voice-key", "model": "custom-model"}
+        studio.test_agent(codex)
+        run.side_effect = ValueError("agentLogin")
+        try:
+            studio.test_agent(buddy)
+        except ValueError as error:
+            assert str(error) == "agentLogin"
+        else:
+            raise AssertionError("Failed connection was accepted")
+        assert studio.agent_connections()["active"] == "codex" and not store
+        run.side_effect = None
+        state = studio.test_agent(buddy)
+        assert state["active"] == "workbuddy" and set(state["profiles"]) == {"codex", "workbuddy"}
+        assert "fixture-voice-key" not in json.dumps(state) + (root / "agent-connections.json").read_text()
+        reopened = server.Studio()
+        reopened.analyze_dialogue({"provider": "codex", "mode": "line", "text": "Another line"})
+        assert run.call_args.args[0]["provider"] == "workbuddy"
+        assert run.call_args.kwargs == {"model": "custom-model", "api_key": "fixture-voice-key"}
+        reopened.test_agent({**buddy, "apiKey": ""})
+        assert len(store) == 1 and run.call_args.kwargs["api_key"] == "fixture-voice-key"
+        with patch.object(server, "atomic_json", side_effect=OSError("disk full")):
+            try:
+                reopened.test_agent({**buddy, "apiKey": "fixture-new-key"})
+            except OSError:
+                pass
+            else:
+                raise AssertionError("Failed write was accepted")
+        assert list(store.values()) == ["fixture-voice-key"]
+        reopened.test_agent({**buddy, "auth": "local", "apiKey": ""})
+        assert not store
+
+
 if __name__ == "__main__":
     check()
+    check_connections()
     print("Dialogue regression checks passed.")

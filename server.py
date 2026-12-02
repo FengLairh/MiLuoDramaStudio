@@ -280,6 +280,78 @@ class Studio:
             return ""
         return cloud.credential(config["keyEnv"]) if config["baseUrl"] == openapi.SEEDANCE_BASE else ""
 
+    def agent_config(self):
+        path = DATA / "agent-connections.json"
+        return read_json(path) if path.is_file() else {"active": None, "profiles": {}}
+
+    def agent_connections(self):
+        config = self.agent_config()
+        return {"active": config["active"], "profiles": {
+            name: {"model": profile["model"], "auth": profile["auth"], "testedAt": profile["testedAt"]}
+            for name, profile in config["profiles"].items()}}
+
+    def agent_key(self, profile):
+        if profile.get("auth") != "key":
+            return ""
+        identifier = profile.get("credentialId", "")
+        if not re.fullmatch(r"agent-[0-9a-f]{32}", identifier):
+            raise ClientError("agentKeyNeeded")
+        try:
+            token = credentials.read(identifier)
+        except OSError:
+            raise ClientError("agentKeyStoreFailed", 500) from None
+        if not token:
+            raise ClientError("agentKeyNeeded")
+        return token
+
+    def test_agent(self, body):
+        name, auth = body.get("provider"), body.get("auth")
+        model = body.get("model", "")
+        if name not in ("codex", "workbuddy") or auth not in ("local", "key"):
+            raise ClientError("agentInput")
+        if not isinstance(model, str) or (model and not re.fullmatch(r"[\w][\w./:-]{0,127}", model, re.ASCII)):
+            raise ClientError("agentModelInvalid")
+        config = self.agent_config()
+        old = config["profiles"].get(name, {})
+        supplied = openapi.normalize_key(body.get("apiKey", "")) if auth == "key" else ""
+        token = (supplied or self.agent_key(old)) if auth == "key" else ""
+        if auth == "key" and not token:
+            raise ClientError("agentKeyNeeded")
+        # Exercise the same SDK, authentication, model and response parser used for a real dialogue analysis.
+        dialogue.analyze({"provider": name, "mode": "line", "text": "Hello.", "language": "en"},
+                         model=model, api_key=token)
+        previous = old.get("credentialId", "")
+        identifier = previous if auth == "key" else ""
+        if supplied:
+            identifier = "agent-" + key()
+            try:
+                credentials.write(identifier, token)
+            except OSError:
+                raise ClientError("agentKeyStoreFailed", 500) from None
+        try:
+            config["profiles"][name] = {"model": model, "auth": auth, "credentialId": identifier,
+                                         "testedAt": datetime.now(timezone.utc).isoformat()}
+            config["active"] = name
+            atomic_json(DATA / "agent-connections.json", config)
+        except OSError:
+            if supplied:
+                with suppress(OSError):
+                    credentials.remove(identifier)
+            raise
+        if previous and previous != identifier:
+            with suppress(OSError):
+                credentials.remove(previous)
+        return self.agent_connections()
+
+    def analyze_dialogue(self, body):
+        config = self.agent_config()
+        name = config["active"] or body.get("provider", "codex")
+        if name not in ("codex", "workbuddy"):
+            raise ClientError("agentInput")
+        profile = config["profiles"].get(name, {})
+        return {"lines": dialogue.analyze({**body, "provider": name}, model=profile.get("model", ""),
+                                           api_key=self.agent_key(profile))}
+
     def local_status(self):
         local = self.local_model.status()
         with self.lock:
@@ -996,17 +1068,19 @@ class API(BaseHTTPRequestHandler):
                        "available": local["state"] == "ready", "service": local, "activeJobs": studio.active_job_count()})
         elif parts == ["api", "models"] and method == "GET":
             self.json(studio.models())
-        elif parts == ["api", "dialogue", "analyze"] and method == "POST":
+        elif parts == ["api", "agents"] and method == "GET":
+            self.json(studio.agent_connections())
+        elif parts in (["api", "agents", "test"], ["api", "dialogue", "analyze"]) and method == "POST":
             body = self.body()
             if not studio.agent_busy.acquire(blocking=False):
                 raise ClientError("agentBusy", 409)
             try:
-                lines = dialogue.analyze(body)
+                result = studio.test_agent(body) if parts[1] == "agents" else studio.analyze_dialogue(body)
             except ValueError as error:
                 raise ClientError(str(error)) from None
             finally:
                 studio.agent_busy.release()
-            self.json({"lines": lines})
+            self.json(result)
         elif parts == ["api", "dialogue", "docx"] and method == "POST":
             length = int(self.headers.get("Content-Length", 0))
             if not 0 < length <= 8_000_000:

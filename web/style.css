@@ -255,8 +255,9 @@ input[type="range"], progress { accent-color: var(--accent); }
 .line-action:hover, .line-action:focus-visible { color: var(--accent); }
 #import-dialog { width: min(640px, calc(100% - 24px)); max-height: 90dvh; overflow-y: auto; }
 .script-file-row, .analysis-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.analysis-controls { align-items: flex-end; }
-.analysis-controls .field { flex: 1; }
+.analysis-controls { align-items: center; justify-content: space-between; }
+#agent-fields { display: grid; gap: 9px; margin: 0; padding: 0; border: 0; min-width: 0; }
+#agent-status.verified::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-end: 6px; border-radius: 50%; background: var(--accent); }
 #analysis-status:empty { display: none; }
 #analysis-lines { max-height: 22dvh; overflow-y: auto; }
 .proposal-line { display: grid; grid-template-columns: minmax(60px, 22%) 1fr; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--stroke); white-space: pre-wrap; overflow-wrap: anywhere; }
