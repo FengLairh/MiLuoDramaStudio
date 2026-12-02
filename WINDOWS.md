@@ -1,6 +1,6 @@
 # MiLuoDramaStudio Windows x64 桌面版
 
-1. 运行发行目录中的 `MiLuoDramaStudio-Setup-<版本>.exe` 安装，或双击 `MiLuoDramaStudio-Portable-<版本>.exe` 直接使用。
+1. 运行 `MiLuoDramaStudio-Setup-<版本>.exe` 安装。在「选定安装位置」点击「浏览」并选择父文件夹，目标框会自动补上 `MiLuoDramaStudio`。选中已有的同名文件夹时会直接使用它。也可双击 `MiLuoDramaStudio-Portable-<版本>.exe` 使用便携版。
 2. 应用会打开桌面窗口，并启动随包提供的 Python 后台。
 3. 软件会自动创建项目工作区。已有工作区可通过启动参数 `--data-dir` 指定。
 

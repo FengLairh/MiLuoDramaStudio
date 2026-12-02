@@ -1,4 +1,7 @@
 ﻿!macro customWelcomePage
+  ; The final component of InstallDir is the suffix used by the native directory picker.
+  ; electron-builder still resolves the initial path for the selected install mode.
+  InstallDir "$LOCALAPPDATA\Programs\${APP_FILENAME}"
   LangString StudioWelcomeTitle 2052 "安装 MiLuoDramaStudio"
   LangString StudioWelcomeTitle 1033 "Install MiLuoDramaStudio"
   LangString StudioWelcomeText 2052 "剧本配音工作台 · ${VERSION}$\r$\n$\r$\n导入剧本，为角色选择音色，逐句试听并导出配音。$\r$\n$\r$\n已有 Drama 3 模型？安装后可直接选择模型目录。"
