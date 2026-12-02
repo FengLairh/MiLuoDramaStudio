@@ -2,7 +2,7 @@
 
 Windows 上的剧本配音工作台。把剧本拆成角色对白，标出每句的语气和重音，逐句试听，最后导出混音、角色分轨和字幕。界面支持简体中文和 English。
 
-**Windows x64 · v0.1.6**　 [下载安装版](https://github.com/FengLairh/MiLuoDramaStudio/releases/download/v0.1.6/MiLuoDramaStudio-Setup-0.1.6.exe) · [下载单文件便携版](https://github.com/FengLairh/MiLuoDramaStudio/releases/download/v0.1.6/MiLuoDramaStudio-Portable-0.1.6.exe) · [查看最新版本](https://github.com/FengLairh/MiLuoDramaStudio/releases/latest) · [配置本地模型与音色库](#下载模型与音色库)
+**Windows x64 · v0.1.7**　 [下载安装版](https://github.com/FengLairh/MiLuoDramaStudio/releases/download/v0.1.7/MiLuoDramaStudio-Setup-0.1.7.exe) · [下载单文件便携版](https://github.com/FengLairh/MiLuoDramaStudio/releases/download/v0.1.7/MiLuoDramaStudio-Portable-0.1.7.exe) · [查看最新版本](https://github.com/FengLairh/MiLuoDramaStudio/releases/latest) · [配置本地模型与音色库](#下载模型与音色库)
 
 ![MiLuoDramaStudio 0.1.6 工作台，演示项目《雾港来信》打开在第一章，可切换项目和章节、导入剧本、选择配音模型并试听](docs/screenshots/workbench.jpg)
 
