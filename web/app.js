@@ -19,6 +19,7 @@ let preview, playing, nextTimer, gapDeadline, gapRemaining, engineReady = false;
 let engineState = "checking", engineName = "", featuredState = "loadingVoices";
 let localService = {state: "checking", busy: true}, provider, audioModels = [], editingApiModel;
 let modelPlacement;
+let pickingModelFolder = false, missingModelFiles = [];
 let appUpdateState;
 let providerTest = 0, providerTesting = false, providerError = "";
 let engineAction = false, healthTimer;
@@ -1004,6 +1005,7 @@ function wire() {
   $("render-model").onchange = () => { meta(); settings(); };
   $("audio-kind").onchange = drawModelCatalog;
   $("start-engine").onclick = bind(() => switchModel("start"));
+  $("choose-model-folder").onclick = bind(chooseModelFolder);
   $("stop-engine").onclick = bind(() => switchModel("stop"));
   wireAppUpdate();
   $("cloud-settings").onsubmit = event => {
@@ -1183,10 +1185,34 @@ function drawModelCatalog() {
 
 function drawModelPlacement() {
   if (!modelPlacement) return;
-  const {directory, files, selected} = modelPlacement;
-  $("model-folder").value = directory;
+  const {configured, files, selected} = modelPlacement;
+  $("model-folder").value = $("model-folder").title = selected || configured || "";
+  $("choose-model-folder").disabled = pickingModelFolder;
   $("model-files").replaceChildren(...files.map(name => node("li", "", name)));
-  $("model-selected-directory").textContent = selected ? t("modelLoadFrom", selected) : t("modelLocationMissing");
+  const status = $("model-folder-status");
+  status.textContent = missingModelFiles.length ? t("modelFolderRejected", missingModelFiles.join(", ")) :
+    configured && !selected ? t("modelFolderIncomplete") : "";
+  status.hidden = !status.textContent;
+}
+
+async function chooseModelFolder() {
+  if (pickingModelFolder) return;
+  pickingModelFolder = true;
+  missingModelFiles = [];
+  drawModelPlacement();
+  try {
+    const result = await api("/api/models/directory", "POST", {language: locale});
+    if (result.modelPlacement) {
+      modelPlacement = result.modelPlacement;
+      notice(t("modelFolderSaved"));
+    } else if (result.missing) {
+      missingModelFiles = result.missing;
+    }
+  } finally {
+    pickingModelFolder = false;
+    drawModelPlacement();
+    drawEngine();
+  }
 }
 
 function applyModels(result, syncForm = false) {
@@ -1255,7 +1281,7 @@ function drawEngine() {
   $("settings-engine-copy").textContent = t(localService.error || engineState);
   $("settings-engine").classList.toggle("ready", engineReady);
   $("settings-engine-name").textContent = engineName;
-  $("start-engine").disabled = engineAction || localService.busy || !["stopped", "error"].includes(localService.state);
+  $("start-engine").disabled = engineAction || localService.busy || !modelPlacement?.selected || !["stopped", "error"].includes(localService.state);
   const inUse = localService.inUse || running() && (!job.model || job.model === "local");
   $("stop-engine").disabled = engineAction || localService.busy || inUse || !["ready", "loading"].includes(localService.state);
   $("stop-engine").title = inUse ? t("engineInUse") : "";

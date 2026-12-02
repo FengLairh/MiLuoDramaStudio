@@ -37,7 +37,7 @@ New-Item -ItemType Directory -Path $catalog -Force | Out-Null
 $runtime = Join-Path $studio 'python'
 Expand-Archive -LiteralPath $archive -DestinationPath $runtime
 [IO.File]::AppendAllText((Join-Path $runtime 'python312._pth'), "`r`n..\backend`r`n", [Text.Encoding]::ASCII)
-foreach ($file in @('server.py','model_service.py','openapi_audio.py','provider_credentials.py','seedance_audio.py','Start.ps1')) {
+foreach ($file in @('server.py','model_service.py','openapi_audio.py','provider_credentials.py','seedance_audio.py','Start.ps1','Pick-ModelDirectory.ps1')) {
     Copy-Item -LiteralPath (Join-Path $project $file) -Destination $backend
 }
 Copy-Item -LiteralPath (Join-Path $project 'catalog/fish-zh.json') -Destination $catalog

@@ -7,6 +7,9 @@ import threading
 import time
 
 
+POWERSHELL = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+
+
 class LocalModelService:
     def __init__(self, launcher, data_dir, model_dir, probe):
         self.launcher = launcher
@@ -17,6 +20,15 @@ class LocalModelService:
         self.action = None
         self.loading_until = 0
         self.error = None
+
+    def pick_directory(self, start, english):
+        # The embedded Python has no Tk. The same Windows picker serves desktop and localhost browser sessions.
+        title = "Select model folder" if english else "选择模型目录"
+        result = subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-STA", "-File",
+                                 str(self.launcher.with_name("Pick-ModelDirectory.ps1")), str(start), title],
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                encoding="utf-8", check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return result.stdout.rstrip("\r\n")
 
     def status(self):
         with self.lock:
@@ -46,10 +58,9 @@ class LocalModelService:
         error = None
         try:
             flag = "-EngineOnly" if action == "start" else "-StopEngine"
-            powershell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
             log = self.data_dir / "model-control.log"
             with log.open("ab") as output:
-                subprocess.run([str(powershell), "-NoProfile", "-NonInteractive", "-File", str(self.launcher),
+                subprocess.run([str(POWERSHELL), "-NoProfile", "-NonInteractive", "-File", str(self.launcher),
                                 flag, "-DataDir", str(self.data_dir), "-ModelDir", str(self.model_dir)],
                                stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
                                timeout=55, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

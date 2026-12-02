@@ -29,10 +29,13 @@ const strings = {
   updateSeparateBackend: ["请先退出独立运行的网页后台，再通过桌面应用更新。", "Close the separately running web backend before updating."],
   updateWorkspaceUnavailable: ["工作区暂时不可用，请恢复连接后重试。", "The workspace is unavailable. Reconnect and try again."],
   updateInstallFailed: ["更新未能应用。请查看数据目录 updates 下的安装日志，或重新检查更新。", "The update could not be applied. Check the installation log in the data directory or try again."],
-  modelLocation: ["模型放置位置", "Model placement"], modelFolder: ["模型目录", "Model folder"],
-  modelLocationHelp: ["把下面两个 GGUF 文件放入同一个目录后启动模型。", "Place both GGUF files in the same folder, then start the model."],
-  modelLoadFrom: ["下次启动将读取 {0}", "The next start will load from {0}"],
-  modelLocationMissing: ["等待两个模型文件齐全。", "Waiting for both model files."],
+  modelFolder: ["下次启动的模型目录", "Model folder for the next start"],
+  chooseModelFolder: ["选择模型目录", "Choose model folder"],
+  modelFolderEmpty: ["尚未找到模型目录", "No model folder found"],
+  modelRequiredFiles: ["所需的两个 GGUF 文件", "Required GGUF files"],
+  modelFolderIncomplete: ["此目录缺少模型文件，请补齐或重新选择目录。", "Model files are missing. Add them or choose another folder."],
+  modelFolderRejected: ["所选目录缺少 {0}。原设置已保留。", "The selected folder is missing {0}. Your setting was kept."],
+  modelFolderSaved: ["目录已保存，下次启动模型时生效。", "Folder saved. It will be used the next time the model starts."],
   localModel: ["本地 · Drama 3", "Local · Drama 3"], renderModel: ["配音模型", "Dubbing model"],
   startEngine: ["启动模型", "Start model"], stopEngine: ["停止并卸载", "Stop and unload"],
   engineStopped: ["已停止", "Stopped"], engineLoading: ["加载中", "Loading"], engineStopping: ["正在卸载", "Unloading"],
@@ -150,6 +153,8 @@ function translateStatic() {
 
 const groupKeys = {"我的音色": "ownVoices", "Fish 本地试听": "fishArchive", "热门推荐": "trending", "热门声音": "popular", "默认语音": "defaults"};
 const messages = {
+  "模型目录选择窗口已打开。": "The model folder picker is already open.",
+  "无法打开或保存模型目录，请重试。": "Could not open or save the model folder. Please try again.",
   "找不到这个项目。": "This project could not be found.",
   "此项目已在另一个窗口更新，刷新后再编辑。": "Another window updated this project. Reload before editing.",
   "请先上传可用的参考音频。": "Upload a usable reference recording first.",

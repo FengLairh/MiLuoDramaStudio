@@ -4,7 +4,7 @@
 
 [夸克网盘下载两份 GGUF](https://pan.quark.cn/s/6335d51abfcd)。提取码 `MDjc`。
 
-将两份模型文件放到同一个 `model` 目录，保留原文件名。
+将两份模型文件放到同一个文件夹，保留原文件名。
 
 | 文件 | 用途 | 文件字节数 |
 |---|---|---:|
@@ -13,12 +13,11 @@
 
 ## 放在哪里
 
-- 源码启动时放在仓库的 `model/`，与 `Start.ps1` 同级。
-- Windows 安装版或便携版默认放在 `%LOCALAPPDATA%\MiLuoDramaStudio\data\model`。
-- 使用 `--data-dir` 打开自定义工作区时，放在该数据目录下的 `model/`。用 `Open-Packaged-Workspace.cmd` 打开本源码工程时，使用仓库的 `model/`。
-- 应用「设置 → 模型放置位置」会显示实际目录。想改用其他位置，可在启动前设置 `MILUODRAMA_MODEL_DIR`。
+打开「设置 → 本地配音引擎 → 选择模型目录」，选中包含这两个文件的文件夹，可位于任意本地磁盘。文件齐全后，工作台会记住选择，并在下次启动模型时使用该目录。已加载的引擎可在当前配音任务结束后停止并重新启动。
 
-两份文件齐全时，工作台优先用新目录。旧部署也可继续使用 `E:\AI\Drama3-Local\models`。运行时需要支持参考音频的 [llama.cpp CUDA b12651](https://github.com/ggml-org/llama.cpp/releases/tag/b12651)，默认从 `E:\AI\Drama3-Local\runtime\b12651-cuda12.4` 读取，可通过 `MILUODRAMA_MODEL_ROOT` 修改运行时根目录。
+首次使用时，工作台自动检查 `MILUODRAMA_MODEL_DIR` 指定的目录，未设置时检查工作区的默认目录（源码版为仓库的 `model/`，桌面版为数据目录下的 `model/`）。找不到完整文件时继续检查原部署目录 `E:\AI\Drama3-Local\models`。设置页显示实际找到的目录。
+
+运行时需要支持参考音频的 [llama.cpp CUDA b12651](https://github.com/ggml-org/llama.cpp/releases/tag/b12651)，默认从 `E:\AI\Drama3-Local\runtime\b12651-cuda12.4` 读取，可通过 `MILUODRAMA_MODEL_ROOT` 修改运行时根目录。
 
 文件就位后，到设置页启动本地模型。
 

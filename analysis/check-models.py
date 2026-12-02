@@ -211,6 +211,25 @@ def verify_model_placement(folder):
         assert studio.model_placement()["selected"] == str(directory)
         assert studio.local_model.model_dir == directory
 
+        chosen = root / "配音 模型"
+        chosen.mkdir()
+        for filename in server.LOCAL_MODEL_FILES:
+            (chosen / filename).touch()
+        with patch.object(studio.local_model, "pick_directory", return_value="") as pick:
+            assert studio.choose_model_directory("en") == {"canceled": True}
+            pick.assert_called_once_with(str(directory), True)
+        with patch.object(studio.local_model, "pick_directory", return_value=str(chosen)):
+            selected = studio.choose_model_directory("zh")["modelPlacement"]
+            assert selected["selected"] == selected["configured"] == str(chosen)
+        reopened = server.Studio()
+        assert reopened.model_placement() == selected
+        (directory / server.LOCAL_MODEL_FILES[1]).unlink()
+        assert reopened.set_model_directory(directory) == {"missing": [server.LOCAL_MODEL_FILES[1]]}
+        assert reopened.model_placement() == selected
+        (chosen / server.LOCAL_MODEL_FILES[0]).unlink()
+        assert reopened.model_placement()["configured"] == str(chosen)
+        assert reopened.model_placement()["selected"] is None
+
 
 with TemporaryDirectory(prefix="miluodrama-models-") as root, patch.dict(os.environ, {"MILUODRAMA_MODEL_TEST": "fixture-only"}):
     verify_jobs(root)

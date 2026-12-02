@@ -21,13 +21,18 @@ $enginePidFile = Join-Path $logs 'engine.pid'
 $runtime = Join-Path $installation 'runtime/b12651-cuda12.4'
 $modelName = 'drama-3.Q5_K_S.gguf'
 $projectorName = 'drama-3.mmproj-bf16-with-encoder.gguf'
-$preferredDir = if ($ModelDir) { [IO.Path]::GetFullPath($ModelDir) }
+$choiceFile = Join-Path $logs 'model-directory.json'
+$chosen = if (Test-Path -LiteralPath $choiceFile -PathType Leaf) {
+    (Get-Content -LiteralPath $choiceFile -Raw -Encoding UTF8 | ConvertFrom-Json).directory
+}
+$preferredDir = if ($chosen) { [IO.Path]::GetFullPath($chosen) }
+             elseif ($ModelDir) { [IO.Path]::GetFullPath($ModelDir) }
              elseif ($logs -eq (Join-Path $project 'data')) { Join-Path $project 'model' }
              else { Join-Path $logs 'model' }
 $fallback = Join-Path $installation 'models'
-$modelPaths = @(Join-Path $preferredDir $modelName; Join-Path $fallback $modelName)
-$selectedDirectory = if ((Test-Path -LiteralPath $modelPaths[0] -PathType Leaf) -and
-    (Test-Path -LiteralPath (Join-Path $preferredDir $projectorName) -PathType Leaf)) { $preferredDir } else { $fallback }
+$preferredReady = (Test-Path -LiteralPath (Join-Path $preferredDir $modelName) -PathType Leaf) -and
+    (Test-Path -LiteralPath (Join-Path $preferredDir $projectorName) -PathType Leaf)
+$selectedDirectory = if ($chosen -or $preferredReady) { $preferredDir } else { $fallback }
 $model = Join-Path $selectedDirectory $modelName
 $projector = Join-Path $selectedDirectory $projectorName
 
@@ -54,12 +59,11 @@ function ManagedEngine {
     if (-not $details.CommandLine) { return }
     $runtimePrefix = [IO.Path]::GetFullPath($runtime).TrimEnd('\') + '\'
     $commandLine = $details.CommandLine -replace '/', '\'
-    $knownModel = $modelPaths | Where-Object {
-        $commandLine.IndexOf([IO.Path]::GetFullPath($_), [StringComparison]::OrdinalIgnoreCase) -ge 0
-    } | Select-Object -First 1
+    # A running worker can still use the previous folder until its next start.
+    $modelArgument = '(?:^|\s)-m\s+"[^"]*\\' + [Regex]::Escape($modelName) + '"(?=\s|$)'
     if (-not $engineProcess.Path -or -not $engineProcess.Path.StartsWith($runtimePrefix, [StringComparison]::OrdinalIgnoreCase) -or
         $engineProcess.ProcessName -ne 'llama-server' -or $commandLine -notmatch "--port\s+$enginePort(?:\s|$)" -or
-        -not $knownModel -or -not $commandLine.Contains($credential)) { return }
+        $commandLine -notmatch $modelArgument -or -not $commandLine.Contains($credential)) { return }
     return $engineProcess
 }
 

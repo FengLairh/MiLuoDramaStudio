@@ -131,13 +131,15 @@
           <section class="settings-option model-service">
             <div><h3 data-t="localEngine"></h3><div id="settings-engine" class="engine"><i></i><span id="settings-engine-copy" data-t="checking" role="status"></span><span id="settings-engine-name"></span></div></div>
             <div class="section-actions"><button id="start-engine" type="button" class="button primary" data-t="startEngine" disabled></button><button id="stop-engine" type="button" class="button ghost" data-t="stopEngine" disabled></button></div>
-            <details class="model-placement">
-              <summary data-t="modelLocation"></summary>
-              <label class="field"><span data-t="modelFolder"></span><input id="model-folder" type="text" readonly></label>
-              <p class="subtle" data-t="modelLocationHelp"></p>
-              <ul id="model-files"></ul>
-              <p id="model-selected-directory" class="subtle"></p>
-            </details>
+            <div class="model-placement">
+              <label for="model-folder" data-t="modelFolder"></label>
+              <div class="model-folder-row">
+                <input id="model-folder" type="text" readonly dir="auto" data-placeholder="modelFolderEmpty">
+                <button id="choose-model-folder" type="button" class="button ghost" data-t="chooseModelFolder" disabled></button>
+              </div>
+              <p id="model-folder-status" class="subtle" role="status" hidden></p>
+              <details><summary data-t="modelRequiredFiles"></summary><ul id="model-files"></ul></details>
+            </div>
           </section>
           <form id="cloud-settings" class="settings-option provider-settings" autocomplete="off">
             <h3 data-t="cloudProvider"></h3>

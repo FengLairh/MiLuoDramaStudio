@@ -249,7 +249,7 @@ async function smokeReport(state) {
       title: document.title,
       ready: !!document.querySelector('#chapter-meta')?.textContent,
       library: !!document.querySelector('#nav-library'),
-      modelPlacement: !!document.querySelector('#model-folder')?.value && document.querySelectorAll('#model-files li').length === 2,
+      modelPlacement: document.querySelector('#choose-model-folder')?.disabled === false && document.querySelectorAll('#model-files li').length === 2,
       updater: typeof window.studioUpdates?.check === 'function' && typeof window.studioUpdates?.downloadAndRestart === 'function',
       sharedGlobalsDisabled: typeof require === 'undefined' && typeof process === 'undefined',
     })`);

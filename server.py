@@ -253,6 +253,7 @@ class Studio:
         self.model_dir = Path(os.environ.get("MILUODRAMA_MODEL_DIR") or default_model_dir).resolve()
         self.model_dir.mkdir(parents=True, exist_ok=True)
         self.local_model = LocalModelService(ROOT / "Start.ps1", DATA, self.model_dir, lambda: self.engine.state)
+        self.folder_picker_lock = threading.Lock()
         self.cloud = cloud.SeedanceAudio()
         self.cloud_slots = threading.BoundedSemaphore(cloud.MAX_PARALLEL)
         self.provider_lock = threading.Lock()
@@ -288,10 +289,36 @@ class Studio:
             return sum(job["status"] in ACTIVE_JOBS for job in self.jobs.values())
 
     def model_placement(self):
+        settings_file = DATA / "model-directory.json"
+        chosen = Path(read_json(settings_file)["directory"]) if settings_file.is_file() else None
         fallback = LOCAL_MODEL_ROOT.resolve() / "models"
-        selected = next((folder for folder in (self.model_dir, fallback)
+        candidates = (chosen,) if chosen else (self.model_dir, fallback)
+        selected = next((folder for folder in candidates
                          if all((folder / filename).is_file() for filename in LOCAL_MODEL_FILES)), None)
-        return {"directory": str(self.model_dir), "files": LOCAL_MODEL_FILES, "selected": str(selected) if selected else None}
+        return {"directory": str(self.model_dir), "files": LOCAL_MODEL_FILES, "configured": str(chosen) if chosen else None,
+                "selected": str(selected) if selected else None}
+
+    def set_model_directory(self, directory):
+        folder = Path(directory).resolve()
+        missing = [name for name in LOCAL_MODEL_FILES if not (folder / name).is_file()]
+        if missing:
+            return {"missing": missing}
+        with self.lock:
+            atomic_json(DATA / "model-directory.json", {"directory": str(folder)})
+            return {"modelPlacement": self.model_placement()}
+
+    def choose_model_directory(self, language):
+        if not self.folder_picker_lock.acquire(blocking=False):
+            raise ClientError("模型目录选择窗口已打开。", 409)
+        try:
+            placement = self.model_placement()
+            start = placement["selected"] or placement["configured"] or self.model_dir
+            directory = self.local_model.pick_directory(start, language == "en")
+            return self.set_model_directory(directory) if directory else {"canceled": True}
+        except (OSError, subprocess.SubprocessError):
+            raise ClientError("无法打开或保存模型目录，请重试。", 500) from None
+        finally:
+            self.folder_picker_lock.release()
 
     def models(self):
         config = self.cloud_config()
@@ -959,6 +986,8 @@ class API(BaseHTTPRequestHandler):
             self.json(studio.test_provider(self.body()))
         elif parts == ["api", "models", "local"] and method == "POST":
             self.json(studio.control_model(self.body().get("action")), 202)
+        elif parts == ["api", "models", "directory"] and method == "POST":
+            self.json(studio.choose_model_directory(self.body().get("language")))
         elif parts == ["api", "library"] and method == "GET":
             self.json(studio.library())
         elif len(parts) == 5 and parts[:3] == ["api", "library", "media"] and method == "GET":
