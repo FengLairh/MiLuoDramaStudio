@@ -81,6 +81,8 @@ function restrictNavigation(event, target) {
 function createWindow() {
   window = new BrowserWindow({
     title, width: 1360, height: 900, minWidth: 380, minHeight: 520,
+    icon: app.isPackaged ? path.join(process.resourcesPath, "studio/backend/web/assets/studio-icon.png")
+      : path.join(__dirname, "../web/assets/studio-icon.png"),
     show: false, backgroundColor: "#101114",
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });

@@ -980,6 +980,8 @@ class API(BaseHTTPRequestHandler):
                 mime = (mimetypes.guess_type(file.name)[0] or "text/plain") + "; charset=utf-8"
             elif parts == ["assets", "studio-hero-v001.webp"]:
                 file, mime = WEB / "assets" / parts[1], "image/webp"
+            elif parts == ["assets", "studio-icon.png"]:
+                file, mime = WEB / "assets" / parts[1], "image/png"
             elif len(parts) == 3 and parts[:2] == ["assets", "icons"] and re.fullmatch(r"[a-z-]+\.svg", parts[2]):
                 file, mime = WEB / "assets" / "icons" / parts[2], "image/svg+xml"
             else:

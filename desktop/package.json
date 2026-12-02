@@ -1,6 +1,6 @@
 {
   "name": "miluodramastudio-desktop",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "description": "MiLuoDramaStudio local dubbing workbench",
   "author": "Fenglairh",
@@ -28,10 +28,15 @@
     ],
     "win": {
       "target": ["nsis", "portable"],
-      "signAndEditExecutable": false
+      "icon": "build/icon.ico",
+      "signExecutable": false
     },
     "nsis": {
       "oneClick": false,
+      "installerLanguages": ["en_US", "zh_CN"],
+      "include": "build/installer.nsh",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
       "deleteAppDataOnUninstall": false,

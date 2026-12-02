@@ -39,8 +39,7 @@ input[type="range"], progress { accent-color: var(--accent); }
 .topbar { flex: none; min-height: 46px; padding: 0 15px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #ffffff0d; }
 .brand, .top-end, .engine, .language-control { display: flex; align-items: center; }
 .brand { gap: 9px; font-size: 15px; font-weight: 690; letter-spacing: -.025em; }
-.brand-mark { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: #a6abff; color: #151526; }
-.brand-mark .icon { width: 19px; height: 19px; }
+.brand-mark { width: 28px; height: 28px; display: block; flex: none; }
 .top-end { gap: clamp(8px, 2vw, 23px); }
 .engine { gap: 7px; white-space: nowrap; color: var(--muted); font-size: 11px; }
 .engine i { width: 6px; height: 6px; border-radius: 50%; background: #e6b670; }
