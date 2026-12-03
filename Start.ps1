@@ -48,6 +48,11 @@ function IsListening([int]$port) {
     }
 }
 
+function ReportEnginePortConflict {
+    [Console]::Error.WriteLine("Port $enginePort is in use by another workspace or application. Stop it from the original workspace before retrying.")
+    exit 17
+}
+
 function ManagedEngine {
     $engineProcessId = 0
     if (-not (Test-Path -LiteralPath $enginePidFile) -or
@@ -63,7 +68,8 @@ function ManagedEngine {
     $modelArgument = '(?:^|\s)-m\s+"[^"]*\\' + [Regex]::Escape($modelName) + '"(?=\s|$)'
     if (-not $engineProcess.Path -or -not $engineProcess.Path.StartsWith($runtimePrefix, [StringComparison]::OrdinalIgnoreCase) -or
         $engineProcess.ProcessName -ne 'llama-server' -or $commandLine -notmatch "--port\s+$enginePort(?:\s|$)" -or
-        $commandLine -notmatch $modelArgument -or -not $commandLine.Contains($credential)) { return }
+        $commandLine -notmatch $modelArgument -or
+        $commandLine -notmatch ('(?:^|\s)--api-key-file\s+"' + [Regex]::Escape($credential) + '"(?=\s|$)')) { return }
     return $engineProcess
 }
 
@@ -78,13 +84,13 @@ if ($StopEngine) {
         if (Get-Process -Id $engineProcess.Id -ErrorAction SilentlyContinue) { throw 'The model process did not exit.' }
         Remove-Item -LiteralPath $enginePidFile
     }
-    if (IsListening $enginePort) { throw 'The local model port is occupied by an unmanaged process.' }
+    if (IsListening $enginePort) { ReportEnginePortConflict }
     Write-Output 'Drama 3 stopped.'
     return
 }
 
-if ($EngineOnly -and (IsListening $enginePort) -and -not (ManagedEngine)) {
-    throw 'The local model port is occupied by an unmanaged process.'
+if (-not $WebOnly -and (IsListening $enginePort) -and -not (ManagedEngine)) {
+    ReportEnginePortConflict
 }
 
 if (-not $WebOnly -and -not (IsListening $enginePort) -and -not (ManagedEngine)) {

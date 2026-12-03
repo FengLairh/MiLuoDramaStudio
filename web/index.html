@@ -8,9 +8,9 @@
   <title>MiLuoDramaStudio</title>
   <link rel="icon" href="/assets/studio-icon.png" type="image/png">
   <link rel="stylesheet" href="/style.css?v=15">
-  <script src="/i18n.js?v=11" defer></script>
+  <script src="/i18n.js?v=12" defer></script>
   <script src="/dialogue.js?v=2" defer></script>
-  <script src="/app.js?v=14" defer></script>
+  <script src="/app.js?v=15" defer></script>
 </head>
 <body>
   <div class="app-frame">
@@ -133,7 +133,7 @@
             <progress id="app-update-progress" value="0" max="100" data-aria="updateDownload" hidden></progress>
           </section>
           <section class="settings-option model-service">
-            <div><h3 data-t="localEngine"></h3><div id="settings-engine" class="engine"><i></i><span id="settings-engine-copy" data-t="checking" role="status"></span><span id="settings-engine-name"></span></div></div>
+            <div><h3 data-t="localEngine"></h3><div id="settings-engine" class="engine"><i></i><span id="settings-engine-copy" data-t="checking" role="status"></span><span id="settings-engine-name"></span></div><p id="settings-engine-help" class="subtle" hidden></p></div>
             <div class="section-actions"><button id="start-engine" type="button" class="button primary" data-t="startEngine" disabled></button><button id="stop-engine" type="button" class="button ghost" data-t="stopEngine" disabled></button></div>
             <div class="model-placement">
               <label for="model-folder" data-t="modelFolder"></label>

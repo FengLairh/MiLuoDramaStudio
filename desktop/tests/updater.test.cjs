@@ -39,6 +39,31 @@ test("checks the private release through the pinned GitHub API", async () => {
     { key: "updateAccess" });
 });
 
+test("reads public releases and downloads the matching asset without signing in", async t => {
+  const result = await checkRelease({ currentVersion: "0.1.8", mode: "installed", request: async (_url, request) => {
+    assert.equal(request.headers.Authorization, undefined);
+    // Download endpoints are derived locally, never accepted from release JSON.
+    return Response.json({ ...release, assets: release.assets.map(item => ({
+      ...item, browser_download_url: "https://example.org/untrusted.exe",
+    })) });
+  } });
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), "miluodrama-test-public-"));
+  t.after(async () => {
+    await fs.rm(path.join(folder, result.asset.fileName), { force: true });
+    await fs.rmdir(folder);
+  });
+  const visited = [];
+  const downloaded = await downloadPackage({ asset: result.asset, directory: folder, progress() {}, request: async (url, request) => {
+    assert.equal(request.headers?.Authorization, undefined);
+    visited.push(String(url));
+    return visited.length === 1
+      ? new Response(null, { status: 302, headers: { Location: "https://release-assets.githubusercontent.com/public" } })
+      : new Response(bytes);
+  } });
+  assert.equal(visited[0], "https://github.com/FengLairh/MiLuoDramaStudio/releases/download/v0.1.12/MiLuoDramaStudio-Setup-0.1.12.exe");
+  assert.deepEqual(await fs.readFile(downloaded), bytes);
+});
+
 test("downloads a signed CDN asset without the GitHub token and checks its digest", async t => {
   const folder = await fs.mkdtemp(path.join(os.tmpdir(), "miluodrama-test-update-"));
   const asset = findUpdate(release, "0.1.3", "portable").asset;

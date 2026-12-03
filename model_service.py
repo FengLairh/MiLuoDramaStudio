@@ -8,6 +8,7 @@ import time
 
 
 POWERSHELL = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+PORT_CONFLICT_EXIT = 17  # Start.ps1 reserves this code for an occupied model port.
 
 
 class LocalModelService:
@@ -37,7 +38,8 @@ class LocalModelService:
             probe = self.probe()
             if probe == "ready":
                 self.loading_until = 0
-                return {"state": "ready", "busy": False, "error": self.error}
+                self.error = None
+                return {"state": "ready", "busy": False, "error": None}
             if probe == "loading" or time.monotonic() < self.loading_until:
                 return {"state": "loading", "busy": False, "error": None}
             if self.loading_until:
@@ -64,8 +66,10 @@ class LocalModelService:
                                 flag, "-DataDir", str(self.data_dir), "-ModelDir", str(self.model_dir)],
                                stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
                                timeout=55, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        except (OSError, subprocess.SubprocessError):
+        except (OSError, subprocess.SubprocessError) as failure:
             error = "engineStartFailed" if action == "start" else "engineStopFailed"
+            if isinstance(failure, subprocess.CalledProcessError) and failure.returncode == PORT_CONFLICT_EXIT:
+                error = "enginePortInUse"
         with self.lock:
             self.action = None
             self.error = error

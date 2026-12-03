@@ -127,7 +127,7 @@ async function checkUpdates() {
   updateCandidate = null;
   setUpdateState({ status: "checking", latestVersion: "", error: "", percent: 0 });
   try {
-    const info = await checkRelease({ currentVersion: updateState.version, mode: updateTarget.mode, token: await githubToken() });
+    const info = await checkRelease({ currentVersion: updateState.version, mode: updateTarget.mode, token: githubToken() });
     if (info.asset) updateCandidate = info.asset;
     return setUpdateState({ status: updateCandidate ? "available" : "current", latestVersion: info.latestVersion });
   } catch (error) {
@@ -177,7 +177,7 @@ async function downloadAndRestart() {
     if (downloaded?.sha256 !== updateCandidate.sha256) {
       await fs.promises.mkdir(updates, { recursive: true });
       const directory = await fs.promises.mkdtemp(path.join(updates, "release-"));
-      const file = await downloadPackage({ asset: updateCandidate, token: await githubToken(), directory,
+      const file = await downloadPackage({ asset: updateCandidate, token: githubToken(), directory,
         progress: percent => setUpdateState({ percent }) });
       downloaded = { directory, file, sha256: updateCandidate.sha256 };
     }

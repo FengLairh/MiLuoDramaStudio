@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 import json
 import os
+import socket
 import sys
 import threading
 import time
@@ -16,6 +17,7 @@ import wave
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import seedance_audio
 import server
+from model_service import LocalModelService
 
 
 def write_voice(output):
@@ -238,6 +240,26 @@ def verify_model_placement(folder):
         assert reopened.model_placement()["selected"] is None
 
 
+def verify_model_port_conflict(folder):
+    root = Path(folder)
+    launcher = root / "Start.ps1"
+    original = (Path(server.__file__).parent / launcher.name).read_text(encoding="utf-8-sig")
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(16)
+        port = listener.getsockname()[1]
+        fixture = original.replace("$enginePort = 8767", f"$enginePort = {port}", 1)
+        assert fixture != original
+        launcher.write_text(fixture, encoding="utf-8-sig")
+        service = LocalModelService(launcher, root, root / "models", lambda: "stopped")
+        for action in ("start", "stop"):
+            service.run(action)
+            assert service.status() == {"state": "error", "busy": False, "error": "enginePortInUse"}
+            with socket.create_connection(("127.0.0.1", port), timeout=3):
+                pass
+        assert not (root / "engine.pid").exists()
+
+
 with TemporaryDirectory(prefix="miluodrama-models-") as root, patch.dict(os.environ, {"MILUODRAMA_MODEL_TEST": "fixture-only"}):
     verify_jobs(root)
     verify_provider()
@@ -245,4 +267,6 @@ with TemporaryDirectory(prefix="miluodrama-openapi-") as root:
     verify_openapi(root)
 with TemporaryDirectory(prefix="miluodrama-model-placement-") as root:
     verify_model_placement(root)
-print("Model PASS: folder creation and preferred/fallback placement, OpenAPI, protected keys, both TTS routes, parallel tasks and cache/export compatibility.")
+with TemporaryDirectory(prefix="miluodrama-model-conflict-") as root:
+    verify_model_port_conflict(root)
+print("Model PASS: port conflict protection, folder placement, OpenAPI, protected keys, both TTS routes, parallel tasks and cache/export compatibility.")

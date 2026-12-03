@@ -1,16 +1,12 @@
 "use strict";
 
-const { execFile } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const fs = require("node:fs/promises");
-const os = require("node:os");
 const path = require("node:path");
 const { Readable, Transform } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
-const { promisify } = require("node:util");
-
 const repository = "https://api.github.com/repos/FengLairh/MiLuoDramaStudio";
-const execFileAsync = promisify(execFile);
+const publicDownloads = "https://github.com/FengLairh/MiLuoDramaStudio/releases/download";
 const maxBytes = 600 * 1024 * 1024;
 const downloadHosts = new Set(["release-assets.githubusercontent.com", "objects.githubusercontent.com", "github-releases.githubusercontent.com"]);
 
@@ -39,37 +35,20 @@ function findUpdate(release, currentVersion, mode) {
     throw new UpdateError("updateMissingPackage");
   }
   if (!/^sha256:[a-f0-9]{64}$/i.test(entry.digest || "")) throw new UpdateError("updateMissingDigest");
-  return { latestVersion, asset: { id: entry.id, fileName, size: entry.size, sha256: entry.digest.slice(7).toLowerCase() } };
+  return { latestVersion, asset: { id: entry.id, fileName, size: entry.size, sha256: entry.digest.slice(7).toLowerCase(),
+    publicUrl: `${publicDownloads}/v${latestVersion}/${fileName}` } };
 }
 
 function validToken(value) {
   return typeof value === "string" && /^[\x21-\x7E]{20,2048}$/.test(value.trim()) ? value.trim() : "";
 }
 
-async function githubToken() {
-  const supplied = validToken(process.env.MILUODRAMA_GITHUB_TOKEN);
-  if (supplied) return supplied;
-  const folders = [
-    path.join(os.homedir(), ".agent-reach", "tools", "gh"),
-    path.join(process.env.ProgramFiles || "C:\\Program Files", "GitHub CLI"),
-    ...(process.env.Path || process.env.PATH || "").split(path.delimiter),
-  ];
-  for (const folder of new Set(folders.filter(value => path.isAbsolute(value)))) {
-    try {
-      const executable = path.join(folder, "gh.exe");
-      await fs.access(executable);
-      const { stdout } = await execFileAsync(executable, ["auth", "token", "--hostname", "github.com"], {
-        windowsHide: true, timeout: 5000, maxBuffer: 8192,
-      });
-      const token = validToken(stdout);
-      if (token) return token;
-    } catch { /* Try another installed GitHub CLI. */ }
-  }
-  throw new UpdateError("updateAuth");
+function githubToken() {
+  return validToken(process.env.MILUODRAMA_GITHUB_TOKEN);
 }
 
 function githubHeaders(token, accept) {
-  return { Authorization: `Bearer ${token}`, Accept: accept, "User-Agent": "MiLuoDramaStudio-updater" };
+  return { ...(token && { Authorization: `Bearer ${token}` }), Accept: accept, "User-Agent": "MiLuoDramaStudio-updater" };
 }
 
 async function checkRelease({ currentVersion, mode, token, request = fetch }) {
@@ -93,7 +72,8 @@ async function downloadPackage({ asset, token, directory, progress, request = fe
   const signal = AbortSignal.timeout(15 * 60 * 1000);
   let response;
   try {
-    response = await request(`${repository}/releases/assets/${asset.id}`, {
+    const url = token ? `${repository}/releases/assets/${asset.id}` : asset.publicUrl;
+    response = await request(url, {
       headers: githubHeaders(token, "application/octet-stream"), redirect: "manual", signal,
     });
     if (response.status === 302) {

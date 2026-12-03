@@ -1267,6 +1267,9 @@ function drawEngine() {
   $("engine").classList.toggle("ready", engineReady);
   $("engine").title = engineName;
   $("settings-engine-copy").textContent = t(localService.error || engineState);
+  const engineHelp = $("settings-engine-help");
+  engineHelp.hidden = localService.error !== "enginePortInUse";
+  engineHelp.textContent = engineHelp.hidden ? "" : t("enginePortInUseHelp");
   $("settings-engine").classList.toggle("ready", engineReady);
   $("settings-engine-name").textContent = engineName;
   $("start-engine").disabled = engineAction || localService.busy || !modelPlacement?.selected || !["stopped", "error"].includes(localService.state);
