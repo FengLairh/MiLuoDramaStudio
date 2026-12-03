@@ -29,7 +29,7 @@ async function check() {
       const start = Date.now();
       while (!(await evaluate(code))) {
         if (Date.now() - start > duration) {
-          const status = await evaluate('document.querySelector("#analysis-status").textContent');
+          const status = await evaluate('["#analysis-status", "#agent-status", "#notice"].map(id => document.querySelector(id)?.textContent).filter(Boolean).join(" | ")');
           throw new Error("Timed out: " + code + " (" + status + ")");
         }
         await delay(100);
