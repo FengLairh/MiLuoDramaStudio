@@ -90,6 +90,22 @@ def check_connections():
         assert list(store.values()) == ["fixture-voice-key"]
         reopened.test_agent({**buddy, "auth": "local", "apiKey": ""})
         assert not store
+        deepseek = {"provider": "deepseek", "auth": "key", "apiKey": "fixture-deepseek-key", "model": ""}
+        try:
+            reopened.test_agent({**deepseek, "auth": "local"})
+        except server.ClientError as error:
+            assert str(error) == "agentKeyNeeded"
+        else:
+            raise AssertionError("DeepSeek accepted CLI authentication")
+        assert reopened.test_agent(deepseek)["active"] == "deepseek"
+        reopened.analyze_dialogue({"mode": "import", "text": "Test"})
+        assert run.call_args.args[0]["provider"] == "deepseek"
+        assert run.call_args.kwargs["api_key"] == "fixture-deepseek-key"
+        with patch.object(dialogue, "open_workbuddy_login") as login:
+            login.return_value.poll.return_value = None
+            assert reopened.start_buddy_login() == {"started": True}
+            assert reopened.start_buddy_login() == {"started": False}
+            login.assert_called_once_with(root / "agent-login")
 
 
 if __name__ == "__main__":

@@ -2,8 +2,8 @@
 
 const tagKinds = {emotion: "tagEmotion", delivery: "tagDelivery", emphasis: "tagEmphasis", pause: "tagPause"};
 let composition, tagTarget, importDraft = "";
-const agentNames = {codex: "Codex", workbuddy: "WorkBuddy / CodeBuddy"};
-let connections, connecting = false, connectionError = "", agentLoadSequence = 0;
+const agentNames = {codex: "Codex", workbuddy: "WorkBuddy / CodeBuddy", deepseek: "DeepSeek"};
+let connections, connecting = false, connectionError = "", connectionStatus = "", agentLoadSequence = 0;
 
 function currentAgent() {
   // Retain the previous per-browser preference until the first workspace connection is saved.
@@ -12,17 +12,24 @@ function currentAgent() {
 
 function drawAgentSettings() {
   const selected = $("settings-agent").value, profile = connections?.profiles[selected];
-  const withKey = $("agent-auth").value === "key";
+  const auth = $("agent-auth"), isDeepSeek = selected === "deepseek";
+  auth.options[0].disabled = isDeepSeek;
+  if (isDeepSeek) auth.value = "key";
+  const withKey = auth.value === "key";
   const matches = profile && profile.auth === $("agent-auth").value && profile.model === $("agent-model").value.trim() && !$("agent-key").value;
   const verified = Boolean(matches && !connecting && !connectionError);
   $("agent-fields").disabled = !connections || connecting;
   $("active-agent").textContent = $("dialogue-agent").textContent = t("activeAgent", agentNames[currentAgent()]);
   $("agent-key-field").hidden = !withKey;
+  $("workbuddy-login").hidden = selected !== "workbuddy" || withKey;
+  $("deepseek-keys").hidden = !isDeepSeek;
+  $("agent-model").placeholder = t(isDeepSeek ? "deepseekModelDefault" : "agentModelDefault");
   $("agent-key").placeholder = t(profile?.auth === "key" ? "savedAgentKey" : "enterAgentKey");
-  $("agent-auth-help").textContent = t(withKey ? "agentKeyHelp" : selected === "codex" ? "codexAuthHelp" : "buddyAuthHelp");
+  $("agent-auth-help").textContent = t(isDeepSeek ? "deepseekAuthHelp" : withKey ? "agentKeyHelp" : selected === "codex" ? "codexAuthHelp" : "buddyAuthHelp");
   const status = $("agent-status");
   status.classList.toggle("verified", verified);
   status.textContent = connectionError ? localizeError(connectionError) : connecting ? t("agentTestPending") :
+    connectionStatus ? t(connectionStatus) :
     verified ? t("agentLastTest", new Date(profile.testedAt).toLocaleString(locale)) : t("agentNotTested");
 }
 
@@ -30,8 +37,24 @@ function fillAgentProfile() {
   const profile = connections?.profiles[$("settings-agent").value];
   $("agent-auth").value = profile?.auth || "local";
   $("agent-model").value = profile?.model || "";
-  $("agent-key").value = connectionError = "";
+  $("agent-key").value = connectionError = connectionStatus = "";
   drawAgentSettings();
+}
+
+async function openWorkBuddyLogin() {
+  const button = $("workbuddy-login");
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    await api("/api/agents/workbuddy/login", "POST", {});
+    connectionError = "";
+    connectionStatus = "buddyTerminalOpened";
+  } catch (error) {
+    connectionError = error.message;
+  } finally {
+    button.disabled = false;
+    drawAgentSettings();
+  }
 }
 
 async function loadAgentConnections(syncForm = false) {
@@ -55,7 +78,7 @@ async function testAgentConnection() {
   if (connecting || !connections) return;
   ++agentLoadSequence;
   connecting = true;
-  connectionError = "";
+  connectionError = connectionStatus = "";
   drawAgentSettings();
   try {
     connections = await api("/api/agents/test", "POST", {provider: $("settings-agent").value, auth: $("agent-auth").value,
@@ -326,8 +349,9 @@ function wireDialogue() {
   $("script-file").onchange = () => readScriptFile($("script-file").files[0]);
   $("analyze-dialogue").onclick = bind(analyzeDialogue);
   $("settings-agent").onchange = fillAgentProfile;
-  $("agent-auth").onchange = () => { $("agent-key").value = connectionError = ""; drawAgentSettings(); };
-  $("agent-model").oninput = $("agent-key").oninput = () => { connectionError = ""; drawAgentSettings(); };
+  $("agent-auth").onchange = () => { $("agent-key").value = connectionError = connectionStatus = ""; drawAgentSettings(); };
+  $("agent-model").oninput = $("agent-key").oninput = () => { connectionError = connectionStatus = ""; drawAgentSettings(); };
+  $("workbuddy-login").onclick = () => { void openWorkBuddyLogin(); };
   $("agent-settings").onsubmit = event => { event.preventDefault(); void testAgentConnection(); };
   void loadAgentConnections(true);
   $("import-text").oninput = $("revision-note").oninput = $("use-original").onclick = resetProposal;

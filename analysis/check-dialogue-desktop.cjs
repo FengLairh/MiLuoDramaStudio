@@ -42,12 +42,19 @@ async function check() {
     await click("#nav-settings");
     await until('!document.querySelector("#agent-fields").disabled');
     await evaluate('document.querySelector("#settings-agent").value="workbuddy"; document.querySelector("#settings-agent").dispatchEvent(new Event("change"))');
+    assert(await evaluate('!document.querySelector("#workbuddy-login").hidden'));
     await evaluate('document.querySelector("#agent-auth").value="key"; document.querySelector("#agent-auth").dispatchEvent(new Event("change"))');
     assert(await evaluate('!document.querySelector("#agent-key-field").hidden'));
     await click("#test-agent");
     await until('!document.querySelector("#agent-fields").disabled');
     assert((await evaluate('document.querySelector("#agent-status").textContent')).includes("API Key"));
     assert((await evaluate('document.querySelector("#active-agent").textContent')).includes("Codex"));
+    await evaluate('document.querySelector("#settings-agent").value="deepseek"; document.querySelector("#settings-agent").dispatchEvent(new Event("change"))');
+    assert(await evaluate('document.querySelector("#agent-auth").value === "key" && document.querySelector("#agent-auth").options[0].disabled'));
+    assert(await evaluate('!document.querySelector("#agent-key-field").hidden && !document.querySelector("#deepseek-keys").hidden && document.querySelector("#workbuddy-login").hidden'));
+    await click("#test-agent");
+    await until('!document.querySelector("#agent-fields").disabled');
+    assert((await evaluate('document.querySelector("#agent-status").textContent')).includes("API Key"));
     await evaluate('document.querySelector("#settings-agent").value="codex"; document.querySelector("#settings-agent").dispatchEvent(new Event("change"))');
     if (process.argv.includes("--with-agent")) {
       await click("#test-agent");

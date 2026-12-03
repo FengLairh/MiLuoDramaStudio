@@ -23,7 +23,11 @@
 
 「导入剧本 / 台词」支持 TXT、MD、DOCX 和粘贴文本。直接导入、原文编辑和手动标注可离线使用。点击「自动分析」会将当前文本交给工作区选定的智能体处理。
 
-打开「设置 → 智能体连接」，选择 Codex 或 WorkBuddy / CodeBuddy。可以复用本机 CLI 登录，也可以填写对应服务的 API Key。Codex 两种方式均需安装 Codex CLI。模型名称可留空，使用智能体默认模型。点击「测试连接并使用」，软件会发送一句内置示例验证完整调用。成功后，导入和逐句分析共用此配置，密钥保存在 Windows 凭据管理器。测试失败时会保留上一次可用配置。
+打开「设置 → 智能体连接」，选择 Codex、WorkBuddy / CodeBuddy 或 DeepSeek。点击「测试连接并使用」，软件会发送一句内置示例验证调用。成功后，导入和逐句分析共用此配置，密钥保存在 Windows 凭据管理器。测试失败时会保留上一次可用配置。
+
+- **Codex** 使用本机 Codex CLI 登录或 OpenAI API Key，两种方式都需要安装 Codex CLI。
+- **WorkBuddy / CodeBuddy** 可使用 CodeBuddy Code API Key，或点击「打开登录终端」完成 WorkBuddy Code CLI 登录。若终端已显示输入框，可输入 `/login` 切换账号。登录后关闭终端并回到设置重试。
+- **DeepSeek** 填入[官网 API Key](https://platform.deepseek.com/api_keys)。模型可留空使用 `deepseek-flash`，也可以填写 `deepseek-v4-pro`。软件直连 `api.deepseek.com`。
 
 - 导入或处理音频使用 `ffmpeg.exe` 和 `ffprobe.exe`，请将 FFmpeg 的 `bin` 目录加入 PATH。
 - 使用本地配音时，按[模型配置说明](model/README.md)准备两份 GGUF 和配套运行时，再到「设置 → 本地配音引擎」启动模型。音色库与推理模型分别设置。

@@ -8,8 +8,8 @@
   <title>MiLuoDramaStudio</title>
   <link rel="icon" href="/assets/studio-icon.png" type="image/png">
   <link rel="stylesheet" href="/style.css?v=15">
-  <script src="/i18n.js?v=12" defer></script>
-  <script src="/dialogue.js?v=2" defer></script>
+  <script src="/i18n.js?v=13" defer></script>
+  <script src="/dialogue.js?v=3" defer></script>
   <script src="/app.js?v=15" defer></script>
 </head>
 <body>
@@ -149,13 +149,13 @@
             <div class="setting-title"><h3 id="agent-settings-heading" data-t="agentConnections"></h3><span id="active-agent" class="subtle"></span></div>
             <fieldset id="agent-fields" disabled>
               <div class="provider-fields">
-                <label class="field"><span data-t="localAgent"></span><select id="settings-agent"><option value="codex">Codex</option><option value="workbuddy">WorkBuddy / CodeBuddy</option></select></label>
+                <label class="field"><span data-t="localAgent"></span><select id="settings-agent"><option value="codex">Codex</option><option value="workbuddy">WorkBuddy / CodeBuddy</option><option value="deepseek" data-t="deepseekOfficial"></option></select></label>
                 <label class="field"><span data-t="agentAuth"></span><select id="agent-auth"><option value="local" data-t="agentAuthLocal"></option><option value="key">API Key</option></select></label>
                 <label class="field"><span data-t="agentModel"></span><input id="agent-model" maxlength="128" spellcheck="false" data-placeholder="agentModelDefault"></label>
                 <label id="agent-key-field" class="field" hidden><span>API Key</span><input id="agent-key" type="password" maxlength="2048" autocomplete="off" spellcheck="false"></label>
               </div>
               <p id="agent-auth-help" class="subtle"></p>
-              <div class="setting-title"><span id="agent-status" class="subtle" role="status"></span><button id="test-agent" class="button ghost" type="submit" data-t="testAndUseAgent"></button></div>
+              <div class="setting-title"><span id="agent-status" class="subtle" role="status"></span><div class="section-actions"><button id="workbuddy-login" class="button ghost" type="button" data-t="buddyOpenTerminal" hidden></button><a id="deepseek-keys" class="button ghost" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer" data-t="deepseekGetKey" hidden></a><button id="test-agent" class="button ghost" type="submit" data-t="testAndUseAgent"></button></div></div>
             </fieldset>
           </form>
           <form id="cloud-settings" class="settings-option provider-settings" autocomplete="off">

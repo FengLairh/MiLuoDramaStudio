@@ -256,6 +256,7 @@ class Studio:
         self.local_model = LocalModelService(ROOT / "Start.ps1", DATA, self.model_dir, lambda: self.engine.state)
         self.folder_picker_lock = threading.Lock()
         self.agent_busy = threading.Lock()
+        self.buddy_login = None
         self.cloud = cloud.SeedanceAudio()
         self.cloud_slots = threading.BoundedSemaphore(cloud.MAX_PARALLEL)
         self.provider_lock = threading.Lock()
@@ -304,11 +305,22 @@ class Studio:
             raise ClientError("agentKeyNeeded")
         return token
 
+    def start_buddy_login(self):
+        with self.lock:
+            if self.buddy_login is not None and self.buddy_login.poll() is None:
+                return {"started": False}
+            workspace = DATA / "agent-login"
+            workspace.mkdir(exist_ok=True)
+            self.buddy_login = dialogue.open_workbuddy_login(workspace)
+            return {"started": True}
+
     def test_agent(self, body):
         name, auth = body.get("provider"), body.get("auth")
         model = body.get("model", "")
-        if name not in ("codex", "workbuddy") or auth not in ("local", "key"):
+        if name not in dialogue.AGENTS or auth not in ("local", "key"):
             raise ClientError("agentInput")
+        if name == "deepseek" and auth != "key":
+            raise ClientError("agentKeyNeeded")
         if not isinstance(model, str) or (model and not re.fullmatch(r"[\w][\w./:-]{0,127}", model, re.ASCII)):
             raise ClientError("agentModelInvalid")
         config = self.agent_config()
@@ -346,7 +358,7 @@ class Studio:
     def analyze_dialogue(self, body):
         config = self.agent_config()
         name = config["active"] or body.get("provider", "codex")
-        if name not in ("codex", "workbuddy"):
+        if name not in dialogue.AGENTS:
             raise ClientError("agentInput")
         profile = config["profiles"].get(name, {})
         return {"lines": dialogue.analyze({**body, "provider": name}, model=profile.get("model", ""),
@@ -1070,6 +1082,12 @@ class API(BaseHTTPRequestHandler):
             self.json(studio.models())
         elif parts == ["api", "agents"] and method == "GET":
             self.json(studio.agent_connections())
+        elif parts == ["api", "agents", "workbuddy", "login"] and method == "POST":
+            self.body()
+            try:
+                self.json(studio.start_buddy_login())
+            except ValueError as error:
+                raise ClientError(str(error)) from None
         elif parts in (["api", "agents", "test"], ["api", "dialogue", "analyze"]) and method == "POST":
             body = self.body()
             if not studio.agent_busy.acquire(blocking=False):

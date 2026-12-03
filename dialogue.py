@@ -13,6 +13,10 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parent
+AGENTS = ("codex", "workbuddy", "deepseek")
+AGENT_ERRORS = {"agentFailure", "agentLogin", "agentFormat", "agentTimeout", "buddyLoginRequired", "buddyKeyRejected",
+                "deepseekRequest", "deepseekKeyRejected", "deepseekBalance", "deepseekRateLimit", "deepseekTruncated",
+                "deepseekUnavailable"}
 KINDS = {"emotion", "delivery", "emphasis", "pause"}
 SCRIPT_LIMIT = 48000
 LINE_LIMIT = 2000
@@ -111,15 +115,53 @@ def codex_executable():
     return None
 
 
+def agent_runtime():
+    bundled = os.environ.get("MILUODRAMA_AGENT_NODE")
+    node = bundled or shutil.which("node")
+    if not node:
+        raise ValueError("agentUnavailable")
+    env = os.environ.copy()
+    if bundled:
+        env["ELECTRON_RUN_AS_NODE"] = "1"
+    return node, env
+
+
+def open_workbuddy_login(workspace):
+    node, env = agent_runtime()
+    override = os.environ.get("CODEBUDDY_CODE_PATH")
+    cli = Path(override) if override else None
+    if not cli or not cli.is_absolute() or not cli.is_file():
+        cli = ROOT / "agents/node_modules/@tencent-ai/agent-sdk/cli/bin/codebuddy"
+    if not cli.is_file() or not hasattr(subprocess, "CREATE_NEW_CONSOLE"):
+        raise ValueError("buddyTerminalFailed")
+    for name in ("CODEBUDDY_API_KEY", "CODEBUDDY_AUTH_TOKEN"):
+        env.pop(name, None)
+    # Values pass through the environment, so paths are never interpolated into a command.
+    env.update(MILUODRAMA_LOGIN_NODE=node, MILUODRAMA_LOGIN_CLI=str(cli))
+    powershell = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    invoke = ('$Host.UI.RawUI.WindowTitle = "MiLuoDramaStudio - WorkBuddy Code CLI"; '
+              'if ($env:MILUODRAMA_LOGIN_CLI.EndsWith(".exe", [StringComparison]::OrdinalIgnoreCase)) { '
+              '& $env:MILUODRAMA_LOGIN_CLI --permission-mode dontAsk --strict-mcp-config --tools=; '
+              '} else { & $env:MILUODRAMA_LOGIN_NODE $env:MILUODRAMA_LOGIN_CLI '
+              '--permission-mode dontAsk --strict-mcp-config --tools=; }')
+    try:
+        return subprocess.Popen([str(powershell), "-NoProfile", "-Command", invoke], cwd=workspace, env=env,
+                                creationflags=subprocess.CREATE_NEW_CONSOLE)
+    except OSError:
+        raise ValueError("buddyTerminalFailed") from None
+
+
 def analyze(body, *, model="", api_key=""):
     mode, provider, text = (body.get(k) for k in ("mode", "provider", "text"))
-    if mode not in ("import", "line") or provider not in ("codex", "workbuddy") or not isinstance(text, str) or not text.strip():
+    if mode not in ("import", "line") or provider not in AGENTS or not isinstance(text, str) or not text.strip():
         raise ValueError("agentInput")
     if len(text) > (LINE_LIMIT if mode == "line" else SCRIPT_LIMIT):
         raise ValueError("scriptTooLong")
     bridge = ROOT / "agents/analyze.mjs"
-    node = os.environ.get("MILUODRAMA_AGENT_NODE") or shutil.which("node")
-    if not node or not (bridge.parent / "node_modules").is_dir():
+    if provider == "deepseek" and not api_key:
+        raise ValueError("agentKeyNeeded")
+    node, env = agent_runtime()
+    if provider != "deepseek" and not (bridge.parent / "node_modules").is_dir():
         raise ValueError("agentUnavailable")
     request = {"provider": provider, "model": model, "apiKey": api_key,
                "material": {"mode": mode, "text": text, "speaker": str(body.get("speaker", ""))[:40],
@@ -131,9 +173,6 @@ def analyze(body, *, model="", api_key=""):
         config = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml"
         with config.open("rb") if config.is_file() and not api_key else io.BytesIO() as stream:
             request["mcpNames"] = list(tomllib.load(stream).get("mcp_servers", {}))
-    env = os.environ.copy()
-    if os.environ.get("MILUODRAMA_AGENT_NODE"):
-        env["ELECTRON_RUN_AS_NODE"] = "1"
     with TemporaryDirectory(prefix="miluodrama-dialogue-") as cwd:
         if api_key and provider == "codex":
             # Keep this explicit API-key connection independent of local CLI provider and login overrides.
@@ -160,5 +199,5 @@ def analyze(body, *, model="", api_key=""):
         raise ValueError("agentFailure") from None
     if proc.returncode:
         code = result.get("error") if isinstance(result, dict) else None
-        raise ValueError(code if code in ("agentFailure", "agentLogin", "agentFormat", "agentTimeout") else "agentFailure")
+        raise ValueError(code if code in AGENT_ERRORS else "agentFailure")
     return normalize_result(result, mode)

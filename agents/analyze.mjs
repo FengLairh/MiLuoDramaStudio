@@ -39,30 +39,66 @@ async function workbuddy(request, prompt, controller) {
     executable: process.execPath, tools: [], strictMcpConfig: true, mcpServers: {}, settingSources: [],
     permissionMode: "dontAsk", persistSession: false, systemPrompt: instructions, maxTurns: 1,
   } });
-  for await (const msg of messages) {
-    if (msg.type === "result" && msg.subtype === "success" && !msg.is_error) {
-      const raw = msg.result.trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi, "");
-      return JSON.parse(raw);
+  try {
+    for await (const msg of messages) {
+      if (msg.type === "result" && msg.subtype === "success" && !msg.is_error) {
+        const raw = msg.result.trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi, "");
+        return JSON.parse(raw);
+      }
+      if (msg.type === "result" && msg.is_error) throw new Error(msg.result || "agentFailure");
     }
-    if (msg.type === "result" && msg.is_error) throw new Error(msg.result || "agentFailure");
+  } catch (error) {
+    if (/unauth|login|log in|sign in|credential|api.?key|401|登录/i.test(String(error?.message ?? ""))) {
+      throw new Error(request.apiKey ? "buddyKeyRejected" : "buddyLoginRequired");
+    }
+    throw error;
   }
   throw new Error("agentFailure");
 }
 
+async function deepseek(request, prompt, signal) {
+  const response = await fetch("https://api.deepseek.com/chat/completions", {
+    method: "POST", redirect: "error", signal,
+    headers: { Authorization: `Bearer ${request.apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: request.model || "deepseek-flash",
+      messages: [{ role: "system", content: instructions }, { role: "user", content: prompt }],
+      response_format: { type: "json_object" }, thinking: { type: "disabled" },
+      max_tokens: request.material.mode === "line" ? 2048 : 32768,
+    }),
+  });
+  if (!response.ok) {
+    const errors = { 400: "deepseekRequest", 401: "deepseekKeyRejected", 402: "deepseekBalance",
+      403: "deepseekKeyRejected", 404: "deepseekRequest", 422: "deepseekRequest", 429: "deepseekRateLimit" };
+    await response.body?.cancel();
+    throw new Error(errors[response.status] || "deepseekUnavailable");
+  }
+  const result = await response.json();
+  const choice = result?.choices?.[0];
+  if (choice?.finish_reason === "length") throw new Error("deepseekTruncated");
+  if (!choice?.message?.content?.trim()) throw new Error("agentFormat");
+  return JSON.parse(choice.message.content);
+}
+
 const controller = new AbortController();
 const timeout = setTimeout(() => controller.abort(), 150000);
+const publicErrors = new Set(["buddyLoginRequired", "buddyKeyRejected", "deepseekRequest", "deepseekKeyRejected",
+  "deepseekBalance", "deepseekRateLimit", "deepseekTruncated", "deepseekUnavailable", "agentFormat"]);
 try {
   const stdin = createInterface({ input: process.stdin, crlfDelay: Infinity });
   let input = "";
   for await (const part of stdin) input += part;
   const request = JSON.parse(input);
   const prompt = instructions + "\nJSON schema: " + JSON.stringify(schema) + "\nMaterial: " + JSON.stringify(request.material);
-  const result = request.provider === "codex" ? await codex(request, prompt, controller.signal) : await workbuddy(request, prompt, controller);
+  const result = request.provider === "codex" ? await codex(request, prompt, controller.signal) :
+    request.provider === "workbuddy" ? await workbuddy(request, prompt, controller) :
+    await deepseek(request, prompt, controller.signal);
   process.stdout.write(JSON.stringify(result));
 } catch (error) {
   // Do not copy SDK diagnostics (which may include script text or account data) into the app.
   const description = String(error?.message ?? "");
   const code = controller.signal.aborted ? "agentTimeout" :
+    publicErrors.has(description) ? description :
     /unauth|login|log in|sign in|credential|api.?key|401|登录/i.test(description) ? "agentLogin" :
     error instanceof SyntaxError ? "agentFormat" : "agentFailure";
   process.stdout.write(JSON.stringify({ error: code }));
