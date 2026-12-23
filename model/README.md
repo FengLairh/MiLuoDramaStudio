@@ -17,10 +17,14 @@
 
 ## 首次配置推理运行时
 
-1. 下载 Windows x64 的 [llama.cpp b12651 推理程序](https://github.com/ggml-org/llama.cpp/releases/download/b12651/llama-b12651-bin-win-cuda-12.4-x64.zip) 和[配套 CUDA 12.4 运行库](https://github.com/ggml-org/llama.cpp/releases/download/b12651/cudart-llama-bin-win-cuda-12.4-x64.zip)。
-2. 任选一个文件夹作为运行时根目录，在其中创建 `runtime`，再在这一层中创建 `b12651-cuda12.4`。将 `llama-server.exe` 和配套 DLL 解压到最后这一层，保留运行包内的依赖文件。
-3. 在 Windows 的「编辑帐户的环境变量 → 用户变量」中新建或编辑 `MILUODRAMA_MODEL_ROOT`，值填第 2 步选定的根目录，也就是能直接看到 `runtime` 的那一层。
-4. 完全退出并重新打开工作台，核对「下次启动的模型目录」显示的是存放两份 GGUF 的文件夹，再点击「启动模型」。进入就绪状态后，可在工作台生成一句对白验证。
+启动模型时，工作台会先检查已有的官方 `b12651-cuda12.4` runtime。它会读取 `MILUODRAMA_RUNTIME_DIR`、`MILUODRAMA_MODEL_ROOT`，并检查常用磁盘目录。找不到时，工作台会自动下载下面两个官方 ZIP 到当前数据目录的 `runtime-cache`，下载后校验 SHA-256 并解压。
+
+- [llama.cpp b12651 推理程序](https://github.com/ggml-org/llama.cpp/releases/download/b12651/llama-b12651-bin-win-cuda-12.4-x64.zip)
+- [配套 CUDA 12.4 运行库](https://github.com/ggml-org/llama.cpp/releases/download/b12651/cudart-llama-bin-win-cuda-12.4-x64.zip)
+
+如果机器无法访问 GitHub，可以手动下载两个 ZIP。任选一个文件夹作为运行时根目录，在其中创建 `runtime/b12651-cuda12.4`，将两个 ZIP 的内容解压到最后这一层，然后设置 `MILUODRAMA_MODEL_ROOT` 指向能直接看到 `runtime` 的那一层。
+
+完全退出并重新打开工作台，核对「下次启动的模型目录」显示的是存放两份 GGUF 的文件夹，再点击「启动模型」。进入就绪状态后，可在工作台生成一句对白验证。
 
 需要本地试听及角色参考录音时，另行[下载和配置音色库](../WINDOWS.md#配置本地音色库)。
 

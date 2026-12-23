@@ -19,10 +19,56 @@ New-Item -ItemType Directory -Force -Path $logs | Out-Null
 $credential = Join-Path $logs 'engine-key.txt'
 $enginePidFile = Join-Path $logs 'engine.pid'
 $packagedRuntime = Join-Path $project '../runtime/b12651-cuda12.4'
-$runtime = if (Test-Path -LiteralPath $packagedRuntime -PathType Container) {
-    [IO.Path]::GetFullPath($packagedRuntime)
-} else {
-    Join-Path $installation 'runtime/b12651-cuda12.4'
+function RuntimePath([string]$root) {
+    if (-not $root) { return }
+    $path = Join-Path $root 'runtime/b12651-cuda12.4'
+    if (Test-Path -LiteralPath (Join-Path $path 'llama-server.exe') -PathType Leaf) {
+        return [IO.Path]::GetFullPath($path)
+    }
+}
+$runtimeCandidates = @(
+    $packagedRuntime,
+    $env:MILUODRAMA_RUNTIME_DIR,
+    $installation,
+    $env:MILUODRAMA_MODEL_ROOT,
+    (Join-Path $env:LOCALAPPDATA 'MiLuoDramaStudio'),
+    (Join-Path $env:ProgramData 'MiLuoDramaStudio')
+)
+foreach ($drive in Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue) {
+    $runtimeCandidates += @(
+        (Join-Path $drive.Root 'AI/Drama3-Local'),
+        (Join-Path $drive.Root 'MiLuoDramaStudio'),
+        (Join-Path $drive.Root 'Drama3-Local')
+    )
+}
+$runtime = $runtimeCandidates | Where-Object { $_ } | ForEach-Object { RuntimePath $_ } | Where-Object { $_ } | Select-Object -First 1
+$runtimeMissingHelp = 'Download llama.cpp b12651 CUDA 12.4 from https://github.com/ggml-org/llama.cpp/releases/tag/b12651, or set MILUODRAMA_MODEL_ROOT to a folder containing runtime/b12651-cuda12.4.'
+$runtimeDownloadRoot = Join-Path $logs 'runtime-cache'
+$runtimeDownloads = @(
+    @{name = 'llama-b12651-bin-win-cuda-12.4-x64.zip'; url = 'https://github.com/ggml-org/llama.cpp/releases/download/b12651/llama-b12651-bin-win-cuda-12.4-x64.zip'; sha256 = '1A6C090F76FAB41260B5B7597C6FB1ADD1FAD2EFAAC692AE2673A22366220A29'},
+    @{name = 'cudart-llama-bin-win-cuda-12.4-x64.zip'; url = 'https://github.com/ggml-org/llama.cpp/releases/download/b12651/cudart-llama-bin-win-cuda-12.4-x64.zip'; sha256 = '8C79A9B226DE4B3CACFD1F83D24F962D0773BE79F1E7B75C6AF4DED7E32AE1D6'}
+)
+function EnsureDownloadedRuntime {
+    $target = Join-Path $runtimeDownloadRoot 'b12651-cuda12.4'
+    New-Item -ItemType Directory -Force -Path $runtimeDownloadRoot, $target | Out-Null
+    foreach ($package in $runtimeDownloads) {
+        $archive = Join-Path $runtimeDownloadRoot $package.name
+        if (-not (Test-Path -LiteralPath $archive -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $package.sha256) {
+            $partial = $archive + '.part'
+            Write-Output "Downloading official llama.cpp runtime package $($package.name)."
+            Invoke-WebRequest -Uri $package.url -OutFile $partial
+            if ((Get-FileHash -LiteralPath $partial -Algorithm SHA256).Hash -ne $package.sha256) {
+                Remove-Item -LiteralPath $partial -Force -ErrorAction SilentlyContinue
+                throw "Downloaded runtime package failed SHA-256 verification: $($package.name)"
+            }
+            Move-Item -LiteralPath $partial -Destination $archive -Force
+        }
+        Expand-Archive -LiteralPath $archive -DestinationPath $target -Force
+    }
+    $found = RuntimePath $runtimeDownloadRoot
+    if (-not $found) { throw "Downloaded runtime is incomplete. $runtimeMissingHelp" }
+    return $found
 }
 $modelName = 'drama-3.Q5_K_S.gguf'
 $projectorName = 'drama-3.mmproj-bf16-with-encoder.gguf'
@@ -104,11 +150,16 @@ if (-not $WebOnly -and (IsListening $enginePort) -and -not (ManagedEngine)) {
 }
 
 if (-not $WebOnly -and -not (IsListening $enginePort) -and -not (ManagedEngine)) {
-    $server = Get-ChildItem -LiteralPath $runtime -Recurse -File -Filter 'llama-server.exe' |
-        Select-Object -First 1
-    if (-not $server -or -not (Test-Path -LiteralPath $model -PathType Leaf) -or
+    if (-not $runtime) {
+        $runtime = EnsureDownloadedRuntime
+    }
+    $server = if ($runtime) { Get-ChildItem -LiteralPath $runtime -Recurse -File -Filter 'llama-server.exe' | Select-Object -First 1 }
+    if (-not $runtime -or -not $server) {
+        throw "Official llama.cpp runtime not found. $runtimeMissingHelp"
+    }
+    if (-not (Test-Path -LiteralPath $model -PathType Leaf) -or
         -not (Test-Path -LiteralPath $projector -PathType Leaf)) {
-        throw 'Drama 3 GGUF, projector, and official llama.cpp runtime must be installed first.'
+        throw 'Drama 3 GGUF and projector must be installed first. Select their folder in the workbench settings.'
     }
     if (-not (Test-Path -LiteralPath $credential)) {
         $random = [Security.Cryptography.RandomNumberGenerator]::Create()

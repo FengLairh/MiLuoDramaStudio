@@ -27,8 +27,8 @@
 - **DeepSeek** 填入[官网 API Key](https://platform.deepseek.com/api_keys)。模型可留空使用 `deepseek-flash`，也可以填写 `deepseek-v4-pro`。软件直连 `api.deepseek.com`。
 
 - 导入或处理音频使用 `ffmpeg.exe` 和 `ffprobe.exe`。0.1.11 发布包已经内置这两个文件，软件会优先使用包内版本。自定义安装也可以把 FFmpeg 的 `bin` 目录加入 PATH，或设置 `MILUODRAMA_FFMPEG_DIR` 指向同时包含两个文件的目录。
-- 发布包带有官方 llama.cpp CUDA 12.4 runtime。使用本地配音时仍需准备 `drama-3.Q5_K_S.gguf` 和 `drama-3.mmproj-bf16-with-encoder.gguf` 两个模型文件。模型文件约 26 GB，因体积和显卡适配原因不默认放入安装包。把两个文件放进同一个目录，在「设置 → 本地配音引擎」选择该目录后启动模型。也可以用 `MILUODRAMA_MODEL_DIR` 指定目录。
-- 本地配音需要兼容的 NVIDIA 驱动和 CUDA 12.4 runtime。安装包不会使用其他目录中的旧版 `llama-server.exe` 代替官方 runtime。
+- 本地配音仍需准备 `drama-3.Q5_K_S.gguf` 和 `drama-3.mmproj-bf16-with-encoder.gguf` 两个模型文件。模型文件约 26 GB，因体积和显卡适配原因不放入安装包。把两个文件放进同一个目录，在「设置 → 本地配音引擎」选择该目录后启动模型。也可以用 `MILUODRAMA_MODEL_DIR` 指定目录。
+- 启动模型时会先查找官方 `b12651-cuda12.4` runtime，顺序包括 `MILUODRAMA_RUNTIME_DIR`、`MILUODRAMA_MODEL_ROOT`、常用安装目录和当前电脑的固定磁盘目录。找不到时，软件会从 llama.cpp 官方 b12651 发布页自动下载两个 ZIP，保存到当前数据目录的 `runtime-cache`，并校验 SHA-256。安装包不会使用其他目录中的旧版 `llama-server.exe` 代替官方 runtime。
 - 第三方 API 通过设置页连接，API Key 由当前 Windows 用户的凭据管理器保存。
 
 工作台使用 `127.0.0.1:8768`，本地模型使用 `127.0.0.1:8767`。如果设置页提示模型端口已被占用，请在原工作区停止模型，或关闭占用端口的应用，再重试。启动日志位于所用数据目录的 `desktop-server.log`。
