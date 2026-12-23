@@ -18,7 +18,12 @@ $logs = if ($DataDir) { [IO.Path]::GetFullPath($DataDir) } else { Join-Path $pro
 New-Item -ItemType Directory -Force -Path $logs | Out-Null
 $credential = Join-Path $logs 'engine-key.txt'
 $enginePidFile = Join-Path $logs 'engine.pid'
-$runtime = Join-Path $installation 'runtime/b12651-cuda12.4'
+$packagedRuntime = Join-Path $project '../runtime/b12651-cuda12.4'
+$runtime = if (Test-Path -LiteralPath $packagedRuntime -PathType Container) {
+    [IO.Path]::GetFullPath($packagedRuntime)
+} else {
+    Join-Path $installation 'runtime/b12651-cuda12.4'
+}
 $modelName = 'drama-3.Q5_K_S.gguf'
 $projectorName = 'drama-3.mmproj-bf16-with-encoder.gguf'
 $choiceFile = Join-Path $logs 'model-directory.json'
@@ -29,7 +34,12 @@ $preferredDir = if ($chosen) { [IO.Path]::GetFullPath($chosen) }
              elseif ($ModelDir) { [IO.Path]::GetFullPath($ModelDir) }
              elseif ($logs -eq (Join-Path $project 'data')) { Join-Path $project 'model' }
              else { Join-Path $logs 'model' }
-$fallback = Join-Path $installation 'models'
+$packagedModels = Join-Path $project '../models'
+$fallback = if (Test-Path -LiteralPath $packagedModels -PathType Container) {
+    [IO.Path]::GetFullPath($packagedModels)
+} else {
+    Join-Path $installation 'models'
+}
 $preferredReady = (Test-Path -LiteralPath (Join-Path $preferredDir $modelName) -PathType Leaf) -and
     (Test-Path -LiteralPath (Join-Path $preferredDir $projectorName) -PathType Leaf)
 $selectedDirectory = if ($chosen -or $preferredReady) { $preferredDir } else { $fallback }

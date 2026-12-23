@@ -13,6 +13,7 @@ import mimetypes
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 import threading
@@ -34,7 +35,12 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 WEB = ROOT / "web"
 CATALOG = ROOT / "catalog" / "fish-zh.json"
-ARCHIVED_VOICES = Path(os.environ.get("MILUODRAMA_VOICE_ARCHIVE") or r"D:\WorkSpace\DSH_Space\fish_audio_voice_library\voices")
+PACKAGED_VOICES = ROOT.parent / "voice-library" / "voices"
+LEGACY_VOICES = Path(r"D:\WorkSpace\DSH_Space\fish_audio_voice_library\voices")
+ARCHIVED_VOICES = Path(os.environ["MILUODRAMA_VOICE_ARCHIVE"]) if os.environ.get("MILUODRAMA_VOICE_ARCHIVE") else (
+    PACKAGED_VOICES if PACKAGED_VOICES.is_dir() else LEGACY_VOICES
+)
+PACKAGED_MEDIA = ROOT.parent / "tools" / "ffmpeg"
 ARCHIVE_GROUP = "Fish 本地试听"
 ENGINE_URL = "http://127.0.0.1:8767"
 MODEL_NAME = "Drama 3 Q5_K_S"
@@ -156,14 +162,24 @@ def as_number(value, minimum, maximum, default):
     return number
 
 
-def run_media(*args):
+def media_executable(name):
+    executable = f"{name}.exe" if os.name == "nt" else name
+    configured = os.environ.get("MILUODRAMA_FFMPEG_DIR")
+    candidates = ([Path(configured) / executable] if configured else []) + [PACKAGED_MEDIA / executable]
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return shutil.which(name) or name
+
+
+def run_media(name, *args):
     try:
         return subprocess.run(
-            list(args), capture_output=True, check=True, timeout=180,
+            [media_executable(name), *args], capture_output=True, check=True, timeout=180,
             creationflags=NO_WINDOW,
         ).stdout
     except FileNotFoundError:
-        raise ClientError(f"缺少 {args[0]}。请安装 FFmpeg 并将其 bin 目录加入 PATH。", 503) from None
+        raise ClientError(f"缺少 {name}。请安装 FFmpeg，或设置 MILUODRAMA_FFMPEG_DIR 指向包含 ffmpeg.exe 和 ffprobe.exe 的 bin 目录。", 503) from None
 
 
 def fingerprint(line, speaker):

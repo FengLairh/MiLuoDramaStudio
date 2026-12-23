@@ -2,7 +2,7 @@
 
 Windows 上的剧本配音工作台。把剧本拆成角色对白，标出每句的语气和重音，逐句试听，最后导出混音、角色分轨和字幕。界面支持简体中文和 English。
 
-**Windows x64 · v0.1.10**　 [下载安装版](https://github.com/FengLairh/MiLuoDramaStudio/releases/download/v0.1.10/MiLuoDramaStudio-Setup-0.1.10.exe) · [下载单文件便携版](https://github.com/FengLairh/MiLuoDramaStudio/releases/download/v0.1.10/MiLuoDramaStudio-Portable-0.1.10.exe) · [查看最新版本](https://github.com/FengLairh/MiLuoDramaStudio/releases/latest) · [配置本地模型与音色库](#下载模型与音色库)
+**Windows x64 · v0.1.11**　 [下载安装版](https://github.com/FengLairh/MiLuoDramaStudio/releases/download/v0.1.11/MiLuoDramaStudio-Setup-0.1.11.exe) · [下载单文件便携版](https://github.com/FengLairh/MiLuoDramaStudio/releases/download/v0.1.11/MiLuoDramaStudio-Portable-0.1.11.exe) · [查看最新版本](https://github.com/FengLairh/MiLuoDramaStudio/releases/latest) · [配置本地模型与音色库](#下载模型与音色库)
 
 ![MiLuoDramaStudio 0.1.6 工作台，演示项目《雾港来信》打开在第一章，可切换项目和章节、导入剧本、选择配音模型并试听](docs/screenshots/workbench.jpg)
 
@@ -27,8 +27,8 @@ Windows 上的剧本配音工作台。把剧本拆成角色对白，标出每句
 
 | 资源 | 下载后如何设置 |
 | --- | --- |
-| [Drama 3 模型下载](https://pan.quark.cn/s/6335d51abfcd)（提取码 `MDjc`） | 把两份 GGUF 放在同一文件夹。在「设置 → 本地配音引擎 → 选择模型目录」选中该文件夹。首次部署还需安装推理运行时。[模型配置与校验](model/README.md) |
-| [音色库 ZIP 下载](https://pan.quark.cn/s/ef15773fed62)（提取码 `YNqY`） | 解压后找到 `voices` 文件夹，把它的完整路径设为 Windows 用户变量 `MILUODRAMA_VOICE_ARCHIVE`。完全退出工作台并重新打开，即可在「声音库」试听。[分步配置](WINDOWS.md#配置本地音色库) |
+| [Drama 3 模型下载](https://pan.quark.cn/s/6335d51abfcd)（提取码 `MDjc`） | 把两份 GGUF 放在同一文件夹。在「设置 → 本地配音引擎 → 选择模型目录」选中该文件夹。发布包带有官方 llama.cpp CUDA 12.4 runtime，模型文件约 26 GB，因体积和显卡适配原因不默认放入安装包。[模型配置与校验](model/README.md) |
+| 音色库 | 发布包已经带有 1,000 个音色条目，其中 980 个带本地试听，共 1,024 段音频。安装后直接打开「声音库」即可使用。需要使用自定义音色库时，再设置 `MILUODRAMA_VOICE_ARCHIVE` 覆盖包内目录。 |
 
 ## 选择配音方式
 
@@ -39,7 +39,7 @@ Windows 上的剧本配音工作台。把剧本拆成角色对白，标出每句
 | 给角色选音色 | 在「声音库」按名称、分类搜索并试听，点「用于配音」绑定角色。也可导入 0.5–30 秒的参考录音并填写原话。 |
 | 用智能体整理台词 | 在「设置 → 智能体连接」选择 Codex、WorkBuddy / CodeBuddy 或 DeepSeek 官网 API，完成认证并测试。剧本导入和逐句调整共用这个连接。直接导入和手工标注可离线使用。 |
 
-**首次使用**请确认 FFmpeg 和 ffprobe 已加入 PATH。可在「设置 → 软件更新」检查、下载并重启。[Windows 安装与配置](WINDOWS.md)
+**首次使用**请确认 FFmpeg 和 ffprobe 已加入 PATH，或者设置 `MILUODRAMA_FFMPEG_DIR` 指向同时包含两个文件的目录。若发布包带有 `tools/ffmpeg`，软件会优先使用包内版本。[Windows 安装与配置](WINDOWS.md)
 
 <details>
 <summary>源码启动、构建与开发验证</summary>

@@ -165,7 +165,7 @@ const strings = {
   voiceApplied: ["已将音色应用到 {0}。", "Voice assigned to {0}."],
   close: ["关闭", "Close"], cancel: ["取消", "Cancel"], name: ["名称", "Name"], save: ["保存", "Save"],
   search: ["搜索声音", "Search voices"], searchHint: ["搜索名称、标签或语言", "Search by name, tag or language"],
-  category: ["按分类筛选", "Filter by category"], allCategories: ["全部分类", "All categories"],
+  category: ["按分类筛选", "Filter by category"], languageFilter: ["按语言筛选", "Filter by language"], allLanguages: ["全部语言", "All languages"], untaggedLanguage: ["未标注语言", "Unspecified language"],
   ownVoices: ["我的音色", "My voices"], fishArchive: ["Fish 本地试听", "Fish local previews"],
   trending: ["热门推荐", "Trending"], popular: ["热门声音", "Popular"], defaults: ["默认语音", "Default voices"],
   voices: ["音色浏览", "Browse voices"], voiceCount: ["{0} 个音色", "{0} voices"], voiceCountOne: ["1 个音色", "1 voice"],

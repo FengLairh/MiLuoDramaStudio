@@ -28,6 +28,9 @@ let library = null, importingVoice = false, bindingVoice, libraryTarget;
 let libraryRequest;
 let libraryPage = 0;
 const libraryPageSize = 36;
+const localVoiceFilter = "kind:local";
+const unspecifiedLanguage = "__unspecified__";
+let pendingLibraryFilter = "";
 let chapterTracks = [];
 let languageNames = new Intl.DisplayNames([locale], {type: "language"});
 
@@ -395,7 +398,7 @@ async function storeVoice() {
     if (importingVoice) {
       await api("/api/library/voices", "POST", {...s, tags: $("voice-tags").value});
       $("voice-dialog").close();
-      $("library-group").value = "我的音色";
+      setLibraryFilter(localVoiceFilter);
       $("library-query").value = "";
       setLibraryPage(0);
       await loadLibrary();
@@ -426,6 +429,7 @@ async function loadLibrary() {
     throw error;
   }
   featuredState = "noPreviews";
+  rebuildLanguageFilter();
   drawLibrary();
   drawFeatured();
 }
@@ -485,6 +489,52 @@ function updateFeaturedPlayback() {
   }
 }
 
+function voiceLanguageCodes(item) {
+  const codes = Array.isArray(item.languages) ? item.languages.filter(code => typeof code === "string" && code.trim()) : [];
+  return codes.length || item.kind === "local" ? codes : [unspecifiedLanguage];
+}
+
+function languageLabel(code) {
+  if (code === unspecifiedLanguage) return t("untaggedLanguage");
+  try { return languageNames.of(code); }
+  catch { return code; }
+}
+
+function setLibraryFilter(value) {
+  const select = $("library-group");
+  if (!select) return;
+  if ([...select.options].some(option => option.value === value)) select.value = value;
+  else pendingLibraryFilter = value;
+}
+
+function rebuildLanguageFilter() {
+  const select = $("library-group");
+  if (!select || !library) return;
+  const previous = pendingLibraryFilter || select.value;
+  pendingLibraryFilter = "";
+  const counts = new Map();
+  let ownCount = 0;
+  for (const item of library.voices || []) {
+    if (item.kind === "local") {
+      ownCount++;
+      continue;
+    }
+    for (const code of voiceLanguageCodes(item)) counts.set(code, (counts.get(code) || 0) + 1);
+  }
+  select.replaceChildren(new Option(t("allLanguages"), ""));
+  if (counts.has("zh")) select.append(new Option(`${languageLabel("zh")} (${counts.get("zh")})`, "language:zh"));
+  if (ownCount) select.append(new Option(`${t("ownVoices")} (${ownCount})`, localVoiceFilter));
+  const entries = [...counts.entries()].sort((a, b) => {
+    const countOrder = b[1] - a[1];
+    return countOrder || languageLabel(a[0]).localeCompare(languageLabel(b[0]), locale);
+  });
+  for (const [code, count] of entries) {
+    if (code === "zh") continue;
+    select.append(new Option(`${languageLabel(code)} (${count})`, `language:${code}`));
+  }
+  if ([...select.options].some(option => option.value === previous)) select.value = previous;
+}
+
 function drawLibrary() {
   if (!library) return;
   const query = $("library-query").value.trim().toLocaleLowerCase();
@@ -493,7 +543,8 @@ function drawLibrary() {
   const local = library.voices.filter(item => item.kind === "local").length;
   $("library-summary").textContent = t("librarySummary", local, library.archiveCount, library.count);
   const items = library.voices.filter(item => {
-    if (group && item.group !== group && !item.catalogGroups?.includes(group)) return false;
+    if (group === localVoiceFilter && item.kind !== "local") return false;
+    if (group.startsWith("language:") && !voiceLanguageCodes(item).includes(group.slice("language:".length))) return false;
     if (!words.length) return true;
     const text = [item.name, item.group, item.description, ...item.tags, ...(item.languages || []),
       ...voiceLanguages(item), ...(item.catalogGroups || []), t(groupKeys[item.group] || item.group)]
@@ -975,6 +1026,7 @@ function wire() {
     localStorage.setItem("miluodrama-language", locale);
     languageNames = new Intl.DisplayNames([locale], {type: "language"});
     translateStatic();
+    rebuildLanguageFilter();
     drawAgentSettings();
     drawEngine();
     drawModelPlacement();
@@ -1016,7 +1068,7 @@ function wire() {
   $("pick-library-voice").onclick = () => {
     libraryTarget = voiceId;
     $("voice-dialog").close();
-    $("library-group").value = "我的音色";
+    setLibraryFilter(localVoiceFilter);
     $("library-query").value = "";
     setLibraryPage(0);
     navigatePanel("library");
