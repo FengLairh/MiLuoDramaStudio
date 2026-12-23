@@ -66,6 +66,7 @@ if ($ffmpegSource) {
     }
     New-Item -ItemType Directory -Path (Join-Path $studio 'tools/ffmpeg') -Force | Out-Null
     Copy-Item -LiteralPath (Join-Path $ffmpegSource 'ffmpeg.exe'), (Join-Path $ffmpegSource 'ffprobe.exe') -Destination (Join-Path $studio 'tools/ffmpeg')
+    Copy-Item -LiteralPath (Join-Path $project 'docs/FFMPEG-THIRD-PARTY-NOTICE.txt') -Destination (Join-Path $studio 'tools/ffmpeg')
 }
 foreach ($file in @('server.py','dialogue.py','model_service.py','openapi_audio.py','provider_credentials.py','seedance_audio.py','Start.ps1','Pick-ModelDirectory.ps1')) {
     Copy-Item -LiteralPath (Join-Path $project $file) -Destination $backend

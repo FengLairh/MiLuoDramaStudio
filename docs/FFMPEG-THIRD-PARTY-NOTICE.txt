@@ -1,0 +1,13 @@
+This release bundles the following GPL-licensed Windows x64 FFmpeg binaries.
+
+- ffmpeg.exe from @ffmpeg-installer/win32-x64 4.1.0
+  Build identifier 20181217-f22fcd4
+  License GPLv3
+  Package homepage https://ffmpeg.zeranoe.com/builds/win64/static/
+
+- ffprobe.exe from @ffprobe-installer/win32-x64 5.1.0
+  Build identifier 20230213-2296078
+  License GPL-3.0
+  Package homepage https://www.gyan.dev/ffmpeg/builds/
+
+The source packages and package metadata are available from the npm registry.

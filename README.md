@@ -39,7 +39,7 @@ Windows 上的剧本配音工作台。把剧本拆成角色对白，标出每句
 | 给角色选音色 | 在「声音库」按名称、分类搜索并试听，点「用于配音」绑定角色。也可导入 0.5–30 秒的参考录音并填写原话。 |
 | 用智能体整理台词 | 在「设置 → 智能体连接」选择 Codex、WorkBuddy / CodeBuddy 或 DeepSeek 官网 API，完成认证并测试。剧本导入和逐句调整共用这个连接。直接导入和手工标注可离线使用。 |
 
-**首次使用**请确认 FFmpeg 和 ffprobe 已加入 PATH，或者设置 `MILUODRAMA_FFMPEG_DIR` 指向同时包含两个文件的目录。若发布包带有 `tools/ffmpeg`，软件会优先使用包内版本。[Windows 安装与配置](WINDOWS.md)
+**首次使用**请确认 FFmpeg 和 ffprobe 已加入 PATH，或者设置 `MILUODRAMA_FFMPEG_DIR` 指向同时包含两个文件的目录。0.1.11 发布包已经内置这两个文件，软件会优先使用包内版本。[Windows 安装与配置](WINDOWS.md)
 
 <details>
 <summary>源码启动、构建与开发验证</summary>
