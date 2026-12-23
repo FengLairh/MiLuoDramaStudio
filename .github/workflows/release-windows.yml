@@ -1,0 +1,54 @@
+name: Build and publish Windows release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        default: v0.1.13
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Restore FFmpeg tools
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:GITHUB_WORKSPACE 'desktop/.build/ffmpeg-source'
+          $bundle = Join-Path $env:GITHUB_WORKSPACE 'desktop/.build/ffmpeg-bundle'
+          New-Item -ItemType Directory -Path $source,$bundle -Force | Out-Null
+          npm install --prefix $source --no-save --ignore-scripts --no-audit --no-fund '@ffmpeg-installer/win32-x64@4.1.0' '@ffprobe-installer/win32-x64@5.1.0'
+          Copy-Item (Join-Path $source 'node_modules/@ffmpeg-installer/win32-x64/ffmpeg.exe') $bundle -Force
+          Copy-Item (Join-Path $source 'node_modules/@ffprobe-installer/win32-x64/ffprobe.exe') $bundle -Force
+
+      - name: Build Windows installer and portable package
+        shell: pwsh
+        env:
+          MILUODRAMA_BUILD_FFMPEG_DIR: ${{ github.workspace }}/desktop/.build/ffmpeg-bundle
+        run: .\Build-Windows.ps1
+
+      - name: Upload assets and publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          $release = gh release view $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --json isDraft 2>$null | ConvertFrom-Json
+          if (-not $release) {
+            gh release create $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --draft --title "MiLuoDramaStudio $($env:RELEASE_TAG.TrimStart('v'))" --notes-file docs/release-notes-0.1.13.md
+          }
+          $releaseDir = Join-Path $env:GITHUB_WORKSPACE 'dist/windows-electron'
+          gh release upload $env:RELEASE_TAG (Join-Path $releaseDir "MiLuoDramaStudio-Setup-$($env:RELEASE_TAG.TrimStart('v')).exe") (Join-Path $releaseDir "MiLuoDramaStudio-Portable-$($env:RELEASE_TAG.TrimStart('v')).exe") (Join-Path $releaseDir "MiLuoDramaStudio-Setup-$($env:RELEASE_TAG.TrimStart('v')).exe.blockmap") --repo $env:GITHUB_REPOSITORY --clobber
+          gh release edit $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --title "MiLuoDramaStudio $($env:RELEASE_TAG.TrimStart('v'))" --notes-file docs/release-notes-0.1.13.md --draft=false
