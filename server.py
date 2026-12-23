@@ -37,9 +37,9 @@ WEB = ROOT / "web"
 CATALOG = ROOT / "catalog" / "fish-zh.json"
 PACKAGED_VOICES = ROOT.parent / "voice-library" / "voices"
 LEGACY_VOICES = Path(r"D:\WorkSpace\DSH_Space\fish_audio_voice_library\voices")
-ARCHIVED_VOICES = Path(os.environ["MILUODRAMA_VOICE_ARCHIVE"]) if os.environ.get("MILUODRAMA_VOICE_ARCHIVE") else (
-    PACKAGED_VOICES if PACKAGED_VOICES.is_dir() else LEGACY_VOICES
-)
+VOICE_ARCHIVE_DOWNLOAD_URL = os.environ.get("MILUODRAMA_VOICE_ARCHIVE_URL") or "https://pan.quark.cn/s/ef15773fed62"
+VOICE_ARCHIVE_DOWNLOAD_CODE = os.environ.get("MILUODRAMA_VOICE_ARCHIVE_CODE") or "YNqY"
+ARCHIVED_VOICES = PACKAGED_VOICES if PACKAGED_VOICES.is_dir() else LEGACY_VOICES
 PACKAGED_MEDIA = ROOT.parent / "tools" / "ffmpeg"
 ARCHIVE_GROUP = "Fish 本地试听"
 ENGINE_URL = "http://127.0.0.1:8767"
@@ -56,6 +56,23 @@ FISH_SAMPLE = re.compile(r"sample-([0-9]+)\.(?:mp3|wav)\Z")
 COLORS = ("#aa3c40", "#146b61", "#6942b7", "#a66421", "#345589", "#7d456f")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 ACTIVE_JOBS = {"queued", "running", "stopping"}
+
+
+def select_voice_archive(data_dir=None):
+    configured = os.environ.get("MILUODRAMA_VOICE_ARCHIVE")
+    candidates = [
+        Path(configured) if configured else None,
+        Path(data_dir) / "voice-library" / "voices" if data_dir else None,
+        PACKAGED_VOICES,
+        LEGACY_VOICES,
+    ]
+    for candidate in candidates:
+        if candidate and candidate.is_dir():
+            return candidate.resolve()
+    for candidate in candidates:
+        if candidate:
+            return candidate.resolve()
+    return PACKAGED_VOICES.resolve()
 
 
 class ClientError(Exception):
@@ -610,7 +627,9 @@ class Studio:
             entry["tags"] = list(dict.fromkeys([*entry["tags"], *item["tags"]]))
             entry["sourceUrl"] = item["sourceUrl"]
         return {"voices": [*local.values(), *archive, *online_only], "source": catalog["source"],
-                "snapshot": catalog["snapshot"], "count": len(online_only), "archiveCount": len(archive)}
+                "snapshot": catalog["snapshot"], "count": len(online_only), "archiveCount": len(archive),
+                "archiveAvailable": ARCHIVED_VOICES.is_dir(), "archivePath": str(ARCHIVED_VOICES),
+                "archiveDownloadUrl": VOICE_ARCHIVE_DOWNLOAD_URL, "archiveDownloadCode": VOICE_ARCHIVE_DOWNLOAD_CODE}
 
     def create(self, name):
         pid, chapter = key(), key()
@@ -1214,6 +1233,7 @@ if __name__ == "__main__":
     cli.add_argument("--data-dir", type=Path, default=DATA)
     args = cli.parse_args()
     DATA = args.data_dir.resolve()
+    ARCHIVED_VOICES = select_voice_archive(DATA)
     server = create_server(args.port)
     print(f"MiLuoDramaStudio listening on http://127.0.0.1:{args.port}", flush=True)
     try:

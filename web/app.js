@@ -31,6 +31,7 @@ const libraryPageSize = 36;
 const localVoiceFilter = "kind:local";
 const unspecifiedLanguage = "__unspecified__";
 let pendingLibraryFilter = "";
+let voiceArchivePrompted = false;
 let chapterTracks = [];
 let languageNames = new Intl.DisplayNames([locale], {type: "language"});
 
@@ -428,10 +429,21 @@ async function loadLibrary() {
     drawFeatured();
     throw error;
   }
+  if (!library.archiveAvailable && !voiceArchivePrompted) showVoiceArchiveDialog();
   featuredState = "noPreviews";
   rebuildLanguageFilter();
   drawLibrary();
   drawFeatured();
+}
+
+function showVoiceArchiveDialog() {
+  voiceArchivePrompted = true;
+  const dialog = $("voice-archive-dialog");
+  if (!dialog || !library) return;
+  $("voice-archive-path").textContent = library.archivePath || "";
+  $("voice-archive-code").textContent = library.archiveDownloadCode || "";
+  $("voice-archive-download").href = library.archiveDownloadUrl || "";
+  dialog.showModal();
 }
 
 function setLibraryPage(page) {

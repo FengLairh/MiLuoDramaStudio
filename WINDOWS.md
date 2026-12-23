@@ -6,9 +6,9 @@
 
 ## 本地音色库
 
-发布包已经带有 1,000 个 Fish 音色条目，其中 980 个带本地试听，共 1,024 段音频。安装后直接打开「声音库」即可使用，不需要先设置 `MILUODRAMA_VOICE_ARCHIVE`。
+安装完成后首次打开「声音库」，程序会先检查 `MILUODRAMA_VOICE_ARCHIVE`、用户数据目录和安装目录中的 `voice-library/voices`。找到本地音色库后直接使用。没有找到时，界面会弹出夸克下载地址、提取码和推荐解压位置。
 
-如需使用自己的音色库，可以将 `MILUODRAMA_VOICE_ARCHIVE` 设置为包含各音色子文件夹的 `voices` 目录。该环境变量会覆盖包内音色库。自己的录音也可以从「声音库 → 导入音色」单独添加。
+当前下载地址是 [音色库 ZIP](https://pan.quark.cn/s/ef15773fed62)，提取码为 `YNqY`。推荐解压到弹窗显示的目录，通常是当前数据目录下的 `voice-library/voices`。完整解压后重新打开工作台即可。也可以将 `MILUODRAMA_VOICE_ARCHIVE` 设置为其他 `voices` 目录。自己的录音可以从「声音库 → 导入音色」单独添加。
 
 ## 软件更新
 

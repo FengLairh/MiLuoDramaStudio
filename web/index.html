@@ -192,6 +192,15 @@
       </section>
     </div>
   </div>
+  <dialog id="voice-archive-dialog" aria-labelledby="voice-archive-title">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-top"><h2 id="voice-archive-title" data-t="voiceArchiveMissingTitle"></h2><button type="button" data-dismiss class="icon-button" data-aria="close"><i class="icon i-x" aria-hidden="true"></i></button></div>
+      <p id="voice-archive-detail" class="subtle" data-t="voiceArchiveMissingBody"></p>
+      <p><strong data-t="voiceArchiveExtractPath"></strong><br><code id="voice-archive-path"></code></p>
+      <p><strong data-t="voiceArchiveDownloadCode"></strong> <code id="voice-archive-code"></code></p>
+      <div class="dialog-actions"><a id="voice-archive-download" class="button primary" target="_blank" rel="noopener noreferrer" data-t="voiceArchiveOpenDownload"></a><button type="button" data-dismiss class="button ghost" data-t="voiceArchiveDismiss"></button></div>
+    </form>
+  </dialog>
   <div id="notice" role="status" aria-live="polite" hidden class="notice"></div>
 
   <dialog id="delete-chapter-dialog" aria-labelledby="delete-chapter-title" aria-describedby="delete-chapter-detail">

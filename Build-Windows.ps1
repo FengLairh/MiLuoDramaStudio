@@ -4,7 +4,7 @@ $desktop = Join-Path $project 'desktop'
 $build = Join-Path $desktop '.build'
 $studio = Join-Path $build 'studio'
 $archive = Join-Path $build 'python-3.12.9-embed-amd64.zip'
-$voiceSource = if ($env:MILUODRAMA_BUILD_VOICE_ARCHIVE) { [IO.Path]::GetFullPath($env:MILUODRAMA_BUILD_VOICE_ARCHIVE) } else { 'D:\WorkSpace\DSH_Space\fish_audio_voice_library\voices' }
+$voiceSource = if ($env:MILUODRAMA_BUILD_VOICE_ARCHIVE) { [IO.Path]::GetFullPath($env:MILUODRAMA_BUILD_VOICE_ARCHIVE) } else { $null }
 $runtimeSource = if ($env:MILUODRAMA_BUILD_RUNTIME) { [IO.Path]::GetFullPath($env:MILUODRAMA_BUILD_RUNTIME) } else { $null }
 $modelSource = if ($env:MILUODRAMA_BUILD_MODEL_DIR) { [IO.Path]::GetFullPath($env:MILUODRAMA_BUILD_MODEL_DIR) } else { $null }
 $ffmpegSource = if ($env:MILUODRAMA_BUILD_FFMPEG_DIR) { [IO.Path]::GetFullPath($env:MILUODRAMA_BUILD_FFMPEG_DIR) } else { $null }
@@ -24,8 +24,8 @@ if (-not (Test-Path -LiteralPath $archive)) {
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expectedHash) {
     throw 'The cached Python archive did not match its SHA-256.'
 }
-if (-not (Test-Path -LiteralPath $voiceSource -PathType Container)) {
-    throw "Voice archive source is missing: $voiceSource. Set MILUODRAMA_BUILD_VOICE_ARCHIVE to the voices folder."
+if ($voiceSource -and -not (Test-Path -LiteralPath $voiceSource -PathType Container)) {
+    throw "Voice archive source is missing: $voiceSource."
 }
 
 if (Test-Path -LiteralPath $studio) {
@@ -51,8 +51,10 @@ if ($runtimeSource) {
     New-Item -ItemType Directory -Path (Join-Path $studio 'runtime') -Force | Out-Null
     Copy-Item -LiteralPath $runtimeSource -Destination (Join-Path $studio 'runtime/b12651-cuda12.4') -Recurse
 }
-New-Item -ItemType Directory -Path (Join-Path $studio 'voice-library') -Force | Out-Null
-Copy-Item -LiteralPath $voiceSource -Destination (Join-Path $studio 'voice-library/voices') -Recurse
+if ($voiceSource) {
+    New-Item -ItemType Directory -Path (Join-Path $studio 'voice-library') -Force | Out-Null
+    Copy-Item -LiteralPath $voiceSource -Destination (Join-Path $studio 'voice-library/voices') -Recurse
+}
 if ($modelSource) {
     if (-not (Test-Path -LiteralPath (Join-Path $modelSource 'drama-3.Q5_K_S.gguf') -PathType Leaf) -or
         -not (Test-Path -LiteralPath (Join-Path $modelSource 'drama-3.mmproj-bf16-with-encoder.gguf') -PathType Leaf)) {
